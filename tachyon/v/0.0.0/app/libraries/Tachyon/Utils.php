@@ -72,6 +72,23 @@ class Utils
 	}
 
 	/**
+	 * Session storage that belongs to a session besides its record: the main
+	 * account's OAuth2 tokens (Plugins\OAuth2Accounts) are kept under this
+	 * prefix + the session token.
+	 */
+	const SESSION_OAUTH2_PREFIX = 'oauth2-';
+
+	/**
+	 * Ends a session on the server: its record and what is kept with it.
+	 */
+	public static function ClearSession(\Tachyon\Providers\Storage $oStorage, $mAccount, string $sToken) : void
+	{
+		$oStorage->Clear($mAccount, \Tachyon\Providers\Storage\Enumerations\StorageType::SESSION, $sToken);
+		$oStorage->Clear($mAccount, \Tachyon\Providers\Storage\Enumerations\StorageType::SESSION,
+			static::SESSION_OAUTH2_PREFIX . $sToken);
+	}
+
+	/**
 	 * Start a new session cookie, at login: the login cookies' key hangs on
 	 * it (Cookies::setSecure()), so one that existed before the login, made by
 	 * the mailto flow or planted, must not carry on into the session. The
@@ -95,7 +112,7 @@ class Utils
 				$aOld = \Tachyon\Util\Cookies::getSecure(Actions::AUTH_SPEC_TOKEN_KEY);
 				$sOldEmail = \is_array($aOld) ? ($aOld['email'] ?? null) : null;
 				if (\is_string($sOldEmail) && \strlen($sOldEmail)) {
-					$oStorage->Clear($sOldEmail, \Tachyon\Providers\Storage\Enumerations\StorageType::SESSION, $sOldToken);
+					static::ClearSession($oStorage, $sOldEmail, $sOldToken);
 				}
 			} catch (\Throwable $e) {
 				\Tachyon\Util\Log::warning('TOKENS', 'Could not end the earlier session: ' . $e->getMessage());
