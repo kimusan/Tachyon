@@ -333,7 +333,17 @@ class ServiceActions
 				// initial URL and on every redirect hop via canFetchURI().
 				$HTTP->block_private_ips = true;
 				$HTTP->streamBodyTo($tmp);
-				$oResponse = $HTTP->doRequest('GET', $sUrl);
+				// Every failure answers the same 404: a refused or unreachable
+				// host used to end in a 500, and an open port in a 404 with
+				// X-Content-Error, so the proxy told users which ports of a
+				// host were open. The reason is only sent with debug on.
+				$bDebug = $this->Config()->Get('debug', 'enable', false);
+				try {
+					$oResponse = $HTTP->doRequest('GET', $sUrl);
+				} catch (\Throwable $e) {
+					$oResponse = null;
+					$bDebug && \header('X-Content-Error: ' . \preg_replace('/[\r\n]+/', ' ', $e->getMessage()));
+				}
 				if ($oResponse) {
 					$sContentType = \Tachyon\Util\File\MimeType::fromStream($tmp) ?: $oResponse->getHeader('content-type');
 					if (200 === $oResponse->status && \str_starts_with($sContentType, 'image/')) {
@@ -350,7 +360,7 @@ class ServiceActions
 							\header("X-Content-Error: {$e->getMessage()}");
 							\Tachyon\Util\Log::error('Proxy', \get_class($HTTP) . ': ' . $e->getMessage());
 						}
-					} else {
+					} else if ($bDebug) {
 						\header("X-Content-Error: {$oResponse->status} {$sContentType}");
 					}
 				}
