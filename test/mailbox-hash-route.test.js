@@ -13,6 +13,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
@@ -83,4 +84,34 @@ test('the full name, which #153 passed by mistake, does not route', () => {
 			`${JSON.stringify(name)}: routing the raw full name should ${safe ? 'work' : 'fail'}`);
 	}
 	assert.ok(broken.length, 'no unsafe folder name in the sample, so this test proves nothing');
+});
+
+test('opening a message preserves the decoded search query', () => {
+	const context = vm.createContext({
+		AbstractScreen: class {},
+		doc: { location: { pathname: '/' } }
+	});
+	for (const file of [
+		'vendors/routes/crossroads.js',
+		'dev/Common/Utils.js',
+		'dev/Common/Links.js',
+		'dev/Screen/User/MailBox.js'
+	]) {
+		vm.runInContext(read(file).replace(/^import .*;\n/gm, '').replace(/^export /gm, ''), context, file);
+	}
+	const { Crossroads, MailBoxUserScreen, mailBox } =
+		vm.runInContext('({ Crossroads, MailBoxUserScreen, mailBox })', context);
+	const router = new Crossroads();
+	let args;
+	for (const [pattern, rules] of MailBoxUserScreen.prototype.routes()) {
+		router.addRoute(pattern, (...params) => { args = params; }).rules = rules;
+	}
+
+	for (const query of ['тест', 'café / 100% #tag', '%D1%82', '']) {
+		router.parse(mailBox('INBOX', 1, query).slice('#/mailbox/'.length));
+		assert.strictEqual(args[2], query);
+
+		router.parse(mailBox('INBOX', 1, query, 0, 4211).slice('#/mailbox/'.length));
+		assert.deepStrictEqual(args, ['INBOX', 1, query, '4211']);
+	}
 });
