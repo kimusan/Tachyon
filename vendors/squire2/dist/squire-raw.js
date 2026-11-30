@@ -1696,7 +1696,8 @@
       self._updatePath(range, true);
     } else if (rangeDoesEndAtBlockBoundary(range, root)) {
       const block = getStartBlockOfRange(range, root);
-      if (block && block.nodeName !== "PRE") {
+      const cell = block?.closest("TD,TH");
+      if (block && block.nodeName !== "PRE" && !(cell && root.contains(cell))) {
         const text = block.textContent?.trimEnd().replace(ZWS, "");
         if (text === "*" || text === "1.") {
           event.preventDefault();

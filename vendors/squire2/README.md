@@ -11,7 +11,8 @@ Source: the `snappymail` branch of https://github.com/the-djmaze/Squire at
 
 - `Clean.ts` cleanupBRs: a BR that is a fragment's last child threw (#117)
 - `range/InsertDelete.ts`: inserting beside a link left an empty link behind
-- `keyboard/Space.ts`: "1. " and "* " list detection lost the typed text (#5)
+- `keyboard/Space.ts`: "1. " and "* " list detection lost the typed text, and
+  in a table cell broke the table, so there it now leaves the text alone (#5)
 - `Editor.ts`: Enter with no block, and Shift+Enter at the end of a line,
   made no line in Firefox (#165)
 

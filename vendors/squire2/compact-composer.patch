@@ -99,10 +99,18 @@ index e5c0f4b..06bd8fc 100644
 +// Squire2: the main composer has its own Squire as window.Squire
 +(window as any).Squire2 = Squire;
 diff --git a/source/keyboard/Space.ts b/source/keyboard/Space.ts
-index 8ce1a25..6db4170 100644
+index 8ce1a25..950ad5b 100644
 --- a/source/keyboard/Space.ts
 +++ b/source/keyboard/Space.ts
-@@ -31,8 +31,6 @@ const Space = (self: Squire, event: KeyboardEvent, range: Range): void => {
+@@ -27,12 +27,13 @@ const Space = (self: Squire, event: KeyboardEvent, range: Range): void => {
+         self._updatePath(range, true);
+     } else if (rangeDoesEndAtBlockBoundary(range, root)) {
+         const block = getStartBlockOfRange(range, root);
+-        if (block && block.nodeName !== 'PRE') {
++        // A list replaces the block, and in a table the block is the cell:
++        // "1. " or "* " there broke the table, so it stays text (#5)
++        const cell = block?.closest('TD,TH');
++        if (block && block.nodeName !== 'PRE' && !(cell && root.contains(cell))) {
              const text = block.textContent?.trimEnd().replace(ZWS, '');
              if (text === '*' || text === '1.') {
                  event.preventDefault();

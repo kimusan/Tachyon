@@ -1,5 +1,5 @@
 diff --git a/source/Clean.ts b/source/Clean.ts
-index 4bbb6bd..0957ff0 100644
+index 3bbf480..9b5f468 100644
 --- a/source/Clean.ts
 +++ b/source/Clean.ts
 @@ -366,7 +366,12 @@ const cleanupBRs = (
@@ -70,10 +70,18 @@ index c07ee83..19f3a67 100644
              this._updatePath(range, true);
              return this;
 diff --git a/source/keyboard/Space.ts b/source/keyboard/Space.ts
-index 48c187c..af6c4a2 100644
+index 48c187c..23ac5a1 100644
 --- a/source/keyboard/Space.ts
 +++ b/source/keyboard/Space.ts
-@@ -32,8 +32,6 @@ const Space = (self: Squire, event: KeyboardEvent, range: Range): void => {
+@@ -28,12 +28,13 @@ const Space = (self: Squire, event: KeyboardEvent, range: Range): void => {
+         self._updatePath(range, true);
+     } else if (rangeDoesEndAtBlockBoundary(range, root)) {
+         const block = getStartBlockOfRange(range, root);
+-        if (block && block.nodeName !== 'PRE') {
++        // A list replaces the block, and in a table the block is the cell:
++        // "1. " or "* " there broke the table, so it stays text (#5)
++        const cell = block?.closest('TD,TH');
++        if (block && block.nodeName !== 'PRE' && !(cell && root.contains(cell))) {
              const text = block.textContent?.trimEnd().replace(ZWS, '');
              if (text === '*' || text === '1.') {
                  event.preventDefault();
