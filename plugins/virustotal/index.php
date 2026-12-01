@@ -7,6 +7,9 @@
  * SHA-256 (or URL). With a free public API key it looks up existing reports
  * inline. Submitting a file for analysis is opt-in and never automatic.
  *
+ * Attachment bytes are read server-side via IMAP MessageMimeStream (folder,
+ * uid, mimeIndex). The browser never uploads file content for check/submit.
+ *
  * Create an account: https://www.virustotal.com/gui/join-us
  * Get an API key:    https://www.virustotal.com/gui/my-apikey
  * API overview:      https://docs.virustotal.com/docs/api-overview
@@ -18,8 +21,8 @@ class VirustotalPlugin extends \Tachyon\Plugins\AbstractPlugin
 		NAME     = 'VirusTotal',
 		AUTHOR   = 'master3395',
 		URL      = 'https://github.com/Control-Panel-Network/CPN-Plugins',
-		VERSION  = '1.0.0',
-		RELEASE  = '2026-11-24',
+		VERSION  = '1.0.1',
+		RELEASE  = '2026-12-01',
 		REQUIRED = '4.7.0',
 		CATEGORY = 'Security',
 		LICENSE  = 'AGPL-3.0',
@@ -37,6 +40,7 @@ class VirustotalPlugin extends \Tachyon\Plugins\AbstractPlugin
 	{
 		$this->UseLangs(true);
 		$this->addJs('virustotal.js');
+		$this->addTemplate('templates/VirusTotalPanel.html');
 		$this->addJsonHook('VirusTotalFile', 'DoVirusTotalFile');
 		$this->addJsonHook('VirusTotalUrl', 'DoVirusTotalUrl');
 		$this->addJsonHook('VirusTotalSubmit', 'DoVirusTotalSubmit');
@@ -90,51 +94,21 @@ class VirustotalPlugin extends \Tachyon\Plugins\AbstractPlugin
 	}
 
 	/**
-	 * Look up an existing file report by SHA-256. Without a key, returns a GUI link only.
+	 * Look up an existing file report. Hashes the IMAP part (folder/uid/mimeIndex).
 	 */
 	public function DoVirusTotalFile()
 	{
 		$this->Manager()->Actions()->getAccountFromToken();
 
-		$sHash = \strtolower(\trim((string) $this->jsonParam('sha256', '')));
-		if (!\preg_match('/^[a-f0-9]{64}$/D', $sHash)) {
-			return $this->jsonResponse(__FUNCTION__, array('error' => 'bad-hash'));
+		$mBinary = $this->readAttachmentBinary();
+		if (\in_array($mBinary, array('bad-part', 'too-large', 'read-failed', 'no-account'), true)) {
+			return $this->jsonResponse(__FUNCTION__, array('error' => $mBinary));
+		}
+		if (!\strlen($mBinary)) {
+			return $this->jsonResponse(__FUNCTION__, array('error' => 'bad-part'));
 		}
 
-		$sGui = static::GUI_BASE . '/file/' . $sHash;
-		$sKey = $this->apiKey();
-		if (!\strlen($sKey)) {
-			return $this->jsonResponse(__FUNCTION__, array(
-				'mode' => 'link',
-				'sha256' => $sHash,
-				'gui_url' => $sGui,
-				'join_url' => static::JOIN_URL,
-				'key_url' => static::KEY_URL,
-				'docs_url' => static::DOCS_URL
-			));
-		}
-
-		$mResult = $this->vtGet('/files/' . $sHash, $sKey);
-		if ('not-found' === $mResult) {
-			return $this->jsonResponse(__FUNCTION__, array(
-				'mode' => 'api',
-				'sha256' => $sHash,
-				'gui_url' => $sGui,
-				'known' => 0,
-				'stats' => null
-			));
-		}
-		if (\is_string($mResult)) {
-			return $this->jsonResponse(__FUNCTION__, array('error' => $mResult, 'gui_url' => $sGui));
-		}
-
-		return $this->jsonResponse(__FUNCTION__, array(
-			'mode' => 'api',
-			'sha256' => $sHash,
-			'gui_url' => $sGui,
-			'known' => 1,
-			'stats' => $this->statsFromReport($mResult)
-		));
+		return $this->jsonResponse(__FUNCTION__, $this->fileLookupPayload(\hash('sha256', $mBinary)));
 	}
 
 	/**
@@ -188,7 +162,7 @@ class VirustotalPlugin extends \Tachyon\Plugins\AbstractPlugin
 
 	/**
 	 * Upload an attachment for analysis. Requires API key and allow_submit.
-	 * The browser sends base64 content after an explicit confirm (never automatic).
+	 * Bytes come from IMAP MessageMimeStream (folder/uid/mimeIndex).
 	 */
 	public function DoVirusTotalSubmit()
 	{
@@ -202,24 +176,15 @@ class VirustotalPlugin extends \Tachyon\Plugins\AbstractPlugin
 			return $this->jsonResponse(__FUNCTION__, array('error' => 'no-key'));
 		}
 
-		$sExpected = \strtolower(\trim((string) $this->jsonParam('sha256', '')));
-		$sB64 = (string) $this->jsonParam('content_b64', '');
-		if (!\preg_match('/^[a-f0-9]{64}$/D', $sExpected) || !\strlen($sB64)) {
+		$mBinary = $this->readAttachmentBinary();
+		if (\is_string($mBinary) && \in_array($mBinary, array('bad-part', 'too-large', 'read-failed', 'no-account'), true)) {
+			return $this->jsonResponse(__FUNCTION__, array('error' => $mBinary === 'bad-part' ? 'bad-upload' : $mBinary));
+		}
+		if (!\is_string($mBinary) || !\strlen($mBinary)) {
 			return $this->jsonResponse(__FUNCTION__, array('error' => 'bad-upload'));
 		}
 
-		$sBinary = \base64_decode($sB64, true);
-		if (false === $sBinary || !\strlen($sBinary)) {
-			return $this->jsonResponse(__FUNCTION__, array('error' => 'bad-upload'));
-		}
-		if (\strlen($sBinary) > static::MAX_UPLOAD) {
-			return $this->jsonResponse(__FUNCTION__, array('error' => 'too-large'));
-		}
-
-		$sHash = \hash('sha256', $sBinary);
-		if ($sHash !== $sExpected) {
-			return $this->jsonResponse(__FUNCTION__, array('error' => 'hash-mismatch'));
-		}
+		$sHash = \hash('sha256', $mBinary);
 		$sGui = static::GUI_BASE . '/file/' . $sHash;
 
 		// Existing report first: avoids an unnecessary upload and counts as one lookup.
@@ -238,7 +203,7 @@ class VirustotalPlugin extends \Tachyon\Plugins\AbstractPlugin
 			return $this->jsonResponse(__FUNCTION__, array('error' => $mExisting, 'gui_url' => $sGui, 'sha256' => $sHash));
 		}
 
-		$mUpload = $this->vtUploadFile($sBinary, $sKey);
+		$mUpload = $this->vtUploadFile($mBinary, $sKey);
 		if (\is_string($mUpload)) {
 			return $this->jsonResponse(__FUNCTION__, array('error' => $mUpload, 'gui_url' => $sGui, 'sha256' => $sHash));
 		}
@@ -278,6 +243,120 @@ class VirustotalPlugin extends \Tachyon\Plugins\AbstractPlugin
 	}
 
 	/**
+	 * @return array
+	 */
+	private function fileLookupPayload(string $sHash) : array
+	{
+		$sGui = static::GUI_BASE . '/file/' . $sHash;
+		$sKey = $this->apiKey();
+		if (!\strlen($sKey)) {
+			return array(
+				'mode' => 'link',
+				'sha256' => $sHash,
+				'gui_url' => $sGui,
+				'join_url' => static::JOIN_URL,
+				'key_url' => static::KEY_URL,
+				'docs_url' => static::DOCS_URL
+			);
+		}
+
+		$mResult = $this->vtGet('/files/' . $sHash, $sKey);
+		if ('not-found' === $mResult) {
+			return array(
+				'mode' => 'api',
+				'sha256' => $sHash,
+				'gui_url' => $sGui,
+				'known' => 0,
+				'stats' => null
+			);
+		}
+		if (\is_string($mResult)) {
+			return array('error' => $mResult, 'gui_url' => $sGui, 'sha256' => $sHash);
+		}
+
+		return array(
+			'mode' => 'api',
+			'sha256' => $sHash,
+			'gui_url' => $sGui,
+			'known' => 1,
+			'stats' => $this->statsFromReport($mResult)
+		);
+	}
+
+	/**
+	 * Fetch attachment bytes from IMAP. Returns binary string, empty string when
+	 * no IMAP ids were sent, or an error code string.
+	 *
+	 * @return string
+	 */
+	private function readAttachmentBinary() : string
+	{
+		$sFolder = \trim((string) $this->jsonParam('folder', ''));
+		$sUid = \trim((string) $this->jsonParam('uid', ''));
+		$sMimeIndex = \trim((string) $this->jsonParam('mimeIndex', ''));
+
+		if ('' === $sFolder || '' === $sUid) {
+			return '';
+		}
+		if (!\ctype_digit($sUid)) {
+			return 'bad-part';
+		}
+
+		try {
+			$oActions = \Tachyon\Api::Actions();
+			$oAccount = $oActions->getAccountFromToken();
+			if (!$oAccount) {
+				return 'no-account';
+			}
+			$oMailClient = $oActions->MailClient();
+			if (!$oMailClient->IsLoggined()) {
+				$oAccount->ImapConnectAndLogin($oActions->Plugins(), $oMailClient->ImapClient(), $oActions->Config());
+			}
+		} catch (\Throwable $e) {
+			\Tachyon\Util\Log::warning('VirusTotal', 'IMAP connect failed: ' . $e->getMessage());
+			return 'read-failed';
+		}
+
+		$sBinary = '';
+		$bTooLarge = false;
+		try {
+			$oMailClient->MessageMimeStream(
+				function ($rResource) use (&$sBinary, &$bTooLarge) {
+					if (!\is_resource($rResource)) {
+						return;
+					}
+					while (!\feof($rResource)) {
+						$sChunk = \fread($rResource, 8192);
+						if (false === $sChunk) {
+							break;
+						}
+						$sBinary .= $sChunk;
+						if (\strlen($sBinary) > static::MAX_UPLOAD) {
+							$bTooLarge = true;
+							$sBinary = '';
+							break;
+						}
+					}
+				},
+				$sFolder,
+				(int) $sUid,
+				$sMimeIndex
+			);
+		} catch (\Throwable $e) {
+			\Tachyon\Util\Log::warning('VirusTotal', 'MessageMimeStream failed: ' . $e->getMessage());
+			return 'read-failed';
+		}
+
+		if ($bTooLarge) {
+			return 'too-large';
+		}
+		if (!\strlen($sBinary)) {
+			return 'read-failed';
+		}
+		return $sBinary;
+	}
+
+	/**
 	 * @param array|mixed $mReport
 	 */
 	private function statsFromReport($mReport) : ?array
@@ -305,6 +384,7 @@ class VirustotalPlugin extends \Tachyon\Plugins\AbstractPlugin
 	{
 		try {
 			$oHTTP = \Tachyon\Util\HTTP\Request::factory();
+			$oHTTP->verify_peer = true;
 			$oHTTP->timeout = 15;
 			$oResponse = $oHTTP->doRequest('GET', static::API_BASE . $sPath, null, array(
 				'x-apikey: ' . $sKey,
@@ -354,6 +434,7 @@ class VirustotalPlugin extends \Tachyon\Plugins\AbstractPlugin
 
 		try {
 			$oHTTP = \Tachyon\Util\HTTP\Request::factory();
+			$oHTTP->verify_peer = true;
 			$oHTTP->timeout = 60;
 			$oResponse = $oHTTP->doRequest('POST', static::API_BASE . '/files', $sBody, array(
 				'x-apikey: ' . $sKey,
