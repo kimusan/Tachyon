@@ -30,7 +30,8 @@
 if (class_exists('OC')) {
 	$_dataDir = \rtrim(\trim(\OC::$server->get(\OCP\IConfig::class)->getSystemValue('datadirectory', '')), '\\/');
 	$_legacyPath = $_dataDir . '/appdata_snappymail/';
-	define('APP_DATA_FOLDER_PATH', \is_dir($_legacyPath) ? $_legacyPath : $_dataDir . '/appdata_tachyon/');
+	$_currentPath = $_dataDir . '/appdata_tachyon/';
+	define('APP_DATA_FOLDER_PATH', (\is_dir($_legacyPath) && (! \is_dir($_currentPath))) ? $_legacyPath : $_currentPath);
 	unset($_dataDir, $_legacyPath);
 } else {
 	http_response_code(400);
