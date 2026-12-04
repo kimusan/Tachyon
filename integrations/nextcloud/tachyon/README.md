@@ -28,7 +28,7 @@ After a quick wait, Tachyon is installed. Now you should configure it before use
 To enter the Tachyon admin area, you must be a Nextcloud admin (so you get logged in automatically) or else use the admin login credentials.
 The default login is "admin" and the default password will be generated in `[nextcloud-data]/appdata_tachyon/_data_/_default_/admin_password.txt`. Don't forget to change it once in the admin panel!
 
-If you are migrating from SnappyMail, the data folder will remain at `appdata_snappymail/` — Tachyon detects and uses it automatically.
+If you are migrating from SnappyMail, Tachyon copies `appdata_snappymail/` to `appdata_tachyon/` the first time it is enabled or upgraded, and from then on uses its own copy. The SnappyMail folder is left as it is.
 
 From that point, all instance-wide Tachyon settings can be tweaked as you wish. One important point is the "Domains" section where you should set up the IMAP/SMTP parameters that will be associated with the email addresses of your users. Basically, if a user of the Nextcloud instance starts Tachyon and puts "firstname@domain.tld" as an email address, then Tachyon should know how to connect to the IMAP & SMTP of domain.tld. You can fill in this information in the "Domains" section of the Tachyon admin settings. For more information on how to configure automatic login for your Nextcloud users see [How to auto-connect to Tachyon?](#how-to-auto-connect-to-tachyon)
 
@@ -101,4 +101,3 @@ enable = On
 ```
 Logs are then available in `/path/to/nextcloud/data/appdata_tachyon/_data_/_default_/logs/`
 
-If you migrated from SnappyMail, the path will be `appdata_snappymail/` instead.

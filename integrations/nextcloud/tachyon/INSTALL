@@ -45,9 +45,12 @@ Correct migration steps:
    directory in apps/.
 4. Enable Tachyon in Admin → Apps.
 
-Your existing mail data is kept automatically. Tachyon checks both
-appdata_tachyon/ and appdata_snappymail/ and uses whichever exists,
-so no data migration is needed.
+Your existing mail data is kept automatically. When Tachyon is
+enabled or upgraded and has no data folder of its own yet, it copies
+appdata_snappymail/ to appdata_tachyon/ (leaving out caches) and from
+then on uses only appdata_tachyon/. appdata_snappymail/ is not
+changed, so SnappyMail can stay installed next to Tachyon, and its
+data is still there if you go back.
 
 
 AUTO-LOGIN

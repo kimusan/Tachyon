@@ -30,6 +30,90 @@ class InstallStep implements IRepairStep
 		return 'Setup Tachyon';
 	}
 
+	/**
+	 * An install that came from SnappyMail ran on SnappyMail's own data folder,
+	 * appdata_snappymail. Sharing it broke both ways: SnappyMail, still
+	 * installed, read data Tachyon had changed, and when SnappyMail recreated
+	 * a folder someone had renamed to appdata_tachyon, Tachyon switched to it
+	 * and lost its settings (#231). So Tachyon gets a copy of its own, once;
+	 * the original is left as it is, for SnappyMail or for going back.
+	 *
+	 * The copy is made under another name and renamed when complete, so an
+	 * interrupted run never leaves a folder that app/include.php would take.
+	 * Caches are left out; they are rebuilt.
+	 */
+	private function copyLegacyData(IOutput $output) : void
+	{
+		$sDataDir = \rtrim(\trim($this->config->getSystemValue('datadirectory', '')), '\\/');
+		$sTarget = $sDataDir . '/appdata_tachyon';
+		$sSource = $sDataDir . '/appdata_snappymail';
+		if (\is_file($sTarget . '/SALT.php') || !\is_file($sSource . '/SALT.php')) {
+			return;
+		}
+
+		$output->info('Copy appdata_snappymail to appdata_tachyon');
+		$sTemp = $sTarget . '.copying';
+		if (\file_exists($sTemp)) {
+			// Left by an interrupted run of this step, nothing else writes there
+			static::removeTree($sTemp);
+		}
+		\mkdir($sTemp, 0700);
+		$iFiles = 0;
+		$oIterator = new \RecursiveIteratorIterator(
+			new \RecursiveCallbackFilterIterator(
+				new \RecursiveDirectoryIterator($sSource, \FilesystemIterator::SKIP_DOTS),
+				// _data_/<name>/cache
+				fn($oItem, $sPath, $oDir) => !($oItem->isDir() && 'cache' === $oItem->getFilename()
+					&& '_data_' === \basename(\dirname($oItem->getPath())))
+			),
+			\RecursiveIteratorIterator::SELF_FIRST
+		);
+		foreach ($oIterator as $oItem) {
+			$sPath = $sTemp . '/' . $oIterator->getSubPathname();
+			$iMode = \fileperms($oItem->getPathname()) & 0777;
+			if ($oItem->isLink()) {
+				\symlink(\readlink($oItem->getPathname()), $sPath);
+			} else if ($oItem->isDir()) {
+				\mkdir($sPath, $iMode);
+			} else if (\copy($oItem->getPathname(), $sPath)) {
+				\chmod($sPath, $iMode);
+				++$iFiles;
+			} else {
+				throw new \RuntimeException("Could not copy {$oItem->getPathname()} to {$sPath}");
+			}
+		}
+
+		// A folder without SALT.php, from an earlier manual attempt for
+		// instance, is moved aside rather than removed
+		if (\file_exists($sTarget)) {
+			$sAside = $sTarget . '.incomplete-' . \date('Ymd-His');
+			\rename($sTarget, $sAside);
+			$output->warning("appdata_tachyon had no SALT.php, moved it to " . \basename($sAside));
+		}
+		if (!\rename($sTemp, $sTarget)) {
+			throw new \RuntimeException("Could not rename {$sTemp} to {$sTarget}");
+		}
+		$output->info("Copied {$iFiles} files; appdata_snappymail is unchanged");
+		$this->logger->info("Tachyon: copied appdata_snappymail to appdata_tachyon ({$iFiles} files)");
+		if (\defined('APP_DATA_FOLDER_PATH') && \rtrim(APP_DATA_FOLDER_PATH, '/') !== $sTarget) {
+			// Tachyon was loaded earlier in this process, on the old folder
+			$output->warning('Tachyon already runs on appdata_snappymail in this process;'
+				. ' run "occ maintenance:repair" to finish the setup on appdata_tachyon');
+		}
+	}
+
+	private static function removeTree(string $sDir) : void
+	{
+		$oIterator = new \RecursiveIteratorIterator(
+			new \RecursiveDirectoryIterator($sDir, \FilesystemIterator::SKIP_DOTS),
+			\RecursiveIteratorIterator::CHILD_FIRST
+		);
+		foreach ($oIterator as $oItem) {
+			$oItem->isDir() && !$oItem->isLink() ? \rmdir($oItem->getPathname()) : \unlink($oItem->getPathname());
+		}
+		\rmdir($sDir);
+	}
+
 	public function run(IOutput $output) {
 
 		$output->info('clearstatcache');
@@ -38,6 +122,9 @@ class InstallStep implements IRepairStep
 		$output->info('opcache_reset');
 		// opcache_reset is a terrible solution, but certain Nextcloud setups have issues
 		\is_callable('opcache_reset') && \opcache_reset();
+
+		// Before loadApp(), which fixes the data folder for this process
+		$this->copyLegacyData($output);
 
 		$output->info('Load App');
 		\OCA\Tachyon\Util\TachyonHelper::loadApp();
