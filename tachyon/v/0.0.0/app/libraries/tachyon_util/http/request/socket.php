@@ -54,8 +54,17 @@ class Socket extends \Tachyon\Util\HTTP\Request
 		}
 
 		$context = \stream_context_create();
+		// Connect to the addresses canFetchURI() checked, not to a fresh DNS
+		// answer, trying each in turn (an AAAA answer on a host without IPv6
+		// must not be the end); TLS still verifies the certificate for the
+		// host name
+		$aConnectHosts = [$parts['host']];
+		if ($this->pinned && $this->pinned['host'] === \trim($parts['host'], '[]')) {
+			$aConnectHosts = \array_map(fn($sIp) => \str_contains($sIp, ':') ? "[{$sIp}]" : $sIp, $this->pinned['ips']);
+			\stream_context_set_option($context, 'ssl', 'peer_name', $this->pinned['host']);
+		}
 		if ('https' === $parts['scheme']) {
-			$parts['host'] = 'ssl://'.$parts['host'];
+			$sTransport = 'ssl://';
 			\stream_context_set_option($context, 'ssl', 'verify_peer_name', true);
 			if ($this->verify_peer || $this->ca_bundle) {
 				\stream_context_set_option($context, 'ssl', 'verify_peer', true);
@@ -70,14 +79,20 @@ class Socket extends \Tachyon\Util\HTTP\Request
 				\stream_context_set_option($context, 'ssl', 'allow_self_signed', true);
 			}
 		} else {
-			$parts['host'] = 'tcp://'.$parts['host'];
+			$sTransport = 'tcp://';
 		}
 
 		$errno = 0;
 		$errstr = '';
 
-		// @ suppresses PHP warnings for DNS/TLS failures — errors are handled via return value below
-		$sock = @\stream_socket_client("{$parts['host']}:{$parts['port']}", $errno, $errstr, $this->timeout, STREAM_CLIENT_CONNECT, $context);
+		$sock = false;
+		foreach ($aConnectHosts as $sConnectHost) {
+			// @ suppresses PHP warnings for DNS/TLS failures — errors are handled via return value below
+			$sock = @\stream_socket_client("{$sTransport}{$sConnectHost}:{$parts['port']}", $errno, $errstr, $this->timeout, STREAM_CLIENT_CONNECT, $context);
+			if (false !== $sock) {
+				break;
+			}
+		}
 		if (false === $sock) {
 			throw new \RuntimeException($errstr ?: "Connection failed (errno {$errno})");
 		}

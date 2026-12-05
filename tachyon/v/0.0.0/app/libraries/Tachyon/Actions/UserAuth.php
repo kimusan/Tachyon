@@ -23,11 +23,13 @@ trait UserAuth
 
 	public function DoResealCryptKey() : array
 	{
-		return $this->DefaultResponse(
-			$this->getMainAccountFromToken()->resealCryptKey(
-				new SensitiveString($this->GetActionParam('passphrase', ''))
-			)
+		$oMainAccount = $this->getMainAccountFromToken();
+		$bResult = $oMainAccount->resealCryptKey(
+			new SensitiveString($this->GetActionParam('passphrase', ''))
 		);
+		// The login cookie carries the CryptKey: it was missing while locked
+		$bResult && $this->SetAuthToken($oMainAccount);
+		return $this->DefaultResponse($bResult);
 	}
 
 	/**
@@ -319,7 +321,7 @@ trait UserAuth
 						if ($sTokenValue) {
 							$this->oMainAuthAccount = $oMainAuthAccount;
 						} else {
-							$this->StorageProvider()->Clear($oMainAuthAccount, StorageType::SESSION, $sToken);
+							Utils::ClearSession($this->StorageProvider(), $oMainAuthAccount, $sToken);
 							\Tachyon\Util\Log::notice('TOKENS', 'SESSION_TOKEN value invalid: ' . \get_debug_type($sTokenValue));
 						}
 					} else {
@@ -367,7 +369,7 @@ trait UserAuth
 	public function SetAuthToken(MainAccount $oAccount): void
 	{
 		$this->SetMainAuthAccount($oAccount);
-		Cookies::setSecure(self::AUTH_SPEC_TOKEN_KEY, $oAccount);
+		Cookies::setSecure(self::AUTH_SPEC_TOKEN_KEY, $oAccount->tokenArray());
 	}
 
 	public function SetAdditionalAuthToken(?AdditionalAccount $oAccount): void
@@ -496,7 +498,7 @@ trait UserAuth
 			$sSessionToken = Utils::GetSessionToken(false);
 			$oMainAccount = $this->getMainAccountFromToken(false);
 			if ($sSessionToken && $oMainAccount) {
-				$this->StorageProvider()->Clear($oMainAccount, StorageType::SESSION, $sSessionToken);
+				Utils::ClearSession($this->StorageProvider(), $oMainAccount, $sSessionToken);
 			}
 			Cookies::clear(Utils::SESSION_TOKEN);
 		}

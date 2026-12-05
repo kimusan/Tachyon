@@ -110,10 +110,10 @@ trait OAuth2Accounts
 	 * keeps one per address under the main account, since that is where the
 	 * CryptKey to open it comes from.
 	 *
-	 * The main account's key is the same one LoginProcess writes 'true' to as its
-	 * session marker, so the bundle replaces that value. This is fine, and is what
-	 * the plugins have always done: the check only tests that something truthy is
-	 * there (Actions/UserAuth.php:279), never what it says.
+	 * The main account's bundle has a key of its own next to the session record
+	 * (see oauthSessionKey()). It used to replace that record, but the record is
+	 * the session's AutoLogout clock (#185): the next request wrote the time over
+	 * the bundle.
 	 */
 	protected function oauthTokensFor(Account $oAccount) : ?array
 	{
@@ -126,7 +126,7 @@ trait OAuth2Accounts
 		try {
 			if ($oAccount instanceof MainAccount) {
 				$sBlob = $oActions->StorageProvider()->Get($oAccount, StorageType::SESSION,
-					\Tachyon\Utils::GetSessionToken());
+					static::oauthSessionKey());
 				return $sBlob ? \Tachyon\Util\Crypt::DecryptFromJSON($sBlob, $oAccount->CryptKey()) : null;
 			}
 			if ($oAccount instanceof AdditionalAccount) {
@@ -149,7 +149,7 @@ trait OAuth2Accounts
 		$oActions = \Tachyon\Api::Actions();
 		if ($oAccount instanceof MainAccount) {
 			$oActions->StorageProvider()->Put($oAccount, StorageType::SESSION,
-				\Tachyon\Utils::GetSessionToken(),
+				static::oauthSessionKey(),
 				\Tachyon\Util\Crypt::EncryptToJSON($aTokens, $oAccount->CryptKey()));
 		} else if ($oAccount instanceof AdditionalAccount) {
 			$oMain = $oActions->getMainAccountFromToken(false);
@@ -159,11 +159,52 @@ trait OAuth2Accounts
 		}
 	}
 
+	/**
+	 * Where the main account's bundle lives: per session, next to the session
+	 * record, and removed with it (Utils::ClearSession()).
+	 */
+	protected static function oauthSessionKey() : string
+	{
+		return \Tachyon\Utils::SESSION_OAUTH2_PREFIX . \Tachyon\Utils::GetSessionToken();
+	}
+
 	protected function oauthStoreTokens(MainAccount $oMain, string $sEmail, array $aTokens) : void
 	{
 		\Tachyon\Api::Actions()->StorageProvider()->Put($oMain, StorageType::CONFIG,
 			$this->oauthTokenKey($this->oauthNormalise($sEmail)),
 			\Tachyon\Util\Crypt::EncryptToJSON($aTokens, $oMain->CryptKey()));
+	}
+
+	/**
+	 * Hook 'main.cryptkey-rotate' (register it in Init()): the tokens are
+	 * encrypted with the main account's CryptKey, which MainAccount replaces
+	 * when it was derived from the password; re-encrypt them under the new one.
+	 * Those of this session's main account are in its session record; other
+	 * sessions' tokens are not reached and are fetched anew when they fail.
+	 */
+	public function oauthRotateCryptKey(MainAccount $oMain, string $sOld, string $sNew) : void
+	{
+		$oActions = \Tachyon\Api::Actions();
+		foreach (\array_keys($oActions->GetAccounts($oMain)) as $sEmail) {
+			$this->oauthReencrypt($oMain, StorageType::CONFIG,
+				$this->oauthTokenKey($this->oauthNormalise((string) $sEmail)), $sOld, $sNew);
+		}
+		// The main account's tokens, kept with the session (oauthSessionKey())
+		\Tachyon\Utils::GetSessionToken(false)
+			&& $this->oauthReencrypt($oMain, StorageType::SESSION, static::oauthSessionKey(), $sOld, $sNew);
+	}
+
+	private function oauthReencrypt(MainAccount $oMain, int $iType, string $sKey, string $sOld, string $sNew) : void
+	{
+		$oStorage = \Tachyon\Api::Actions()->StorageProvider();
+		$sBlob = $oStorage->Get($oMain, $iType, $sKey);
+		if (!$sBlob || null !== \Tachyon\Util\Crypt::DecryptFromJSON($sBlob, $sNew)) {
+			return;
+		}
+		$sBlob = \Tachyon\Model\CryptKeyRotation::reencryptJSON($sBlob, $sOld, $sNew);
+		if (null !== $sBlob && !$oStorage->Put($oMain, $iType, $sKey, $sBlob)) {
+			throw new \RuntimeException('OAuth2 tokens: could not write the re-encrypted tokens');
+		}
 	}
 
 	protected function oauthClearTokens(MainAccount $oMain, string $sEmail) : void
