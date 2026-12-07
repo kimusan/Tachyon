@@ -94,7 +94,10 @@ export class MailBoxUserScreen extends AbstractScreen {
 			// Opening a message writes the address bar now, so this runs on every
 			// message click. Reload the list only when the list itself moved, or
 			// each click would refetch the list sitting behind the message.
-			const listUnchanged = FolderUserStore.currentFolder() === folder
+			// A list emptied elsewhere has to come back too: the thread settings
+			// clear it, and Back from settings found nothing else changed.
+			const listUnchanged = MessagelistUserStore.length
+				&& FolderUserStore.currentFolder() === folder
 				&& MessagelistUserStore.page() === page
 				&& MessagelistUserStore.listSearch() === search
 				&& MessagelistUserStore.threadUid() === threadUid;
