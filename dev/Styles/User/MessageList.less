@@ -287,6 +287,39 @@ html:not(.sm-msgView-side):not(.rl-mobile) .messageListPlace[data-preview-lines]
 		flex: 1 1 auto;
 	}
 
+	.senderEmail {
+		font-size: 90%;
+		font-weight: normal;
+		margin-inline-start: .4em;
+		opacity: .7;
+	}
+
+	// Both keep their width on rows with nothing to show, so the subjects
+	// still line up in one column
+	.authParent {
+		font-size: 80%;
+		margin: 0 .4em 0 .2em;
+		min-width: 3.6em;
+		white-space: nowrap;
+	}
+
+	.spamParent {
+		align-self: center;
+		border-radius: 50%;
+		flex: 0 0 .7em;
+		height: .7em;
+		margin: 0 .4em 0 .2em;
+		&[data-level="low"] {
+			background-color: #3a3;
+		}
+		&[data-level="medium"] {
+			background-color: #e90;
+		}
+		&[data-level="high"] {
+			background-color: #d33;
+		}
+	}
+
 	.subjectParent:empty {
 		font-style: italic;
 		opacity: 0.5;

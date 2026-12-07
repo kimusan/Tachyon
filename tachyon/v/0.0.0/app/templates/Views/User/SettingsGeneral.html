@@ -116,6 +116,27 @@
 					value: listGrouped
 				}
 			}"></div>
+			<div data-bind="component: {
+				name: 'Checkbox',
+				params: {
+					label: 'SETTINGS_GENERAL/LIST_SHOW_EMAIL',
+					value: listShowEmail
+				}
+			}"></div>
+			<div data-bind="component: {
+				name: 'Checkbox',
+				params: {
+					label: 'SETTINGS_GENERAL/LIST_SHOW_AUTH',
+					value: listShowAuth
+				}
+			}"></div>
+			<div data-bind="component: {
+				name: 'Checkbox',
+				params: {
+					label: 'SETTINGS_GENERAL/LIST_SHOW_SPAM',
+					value: listShowSpam
+				}
+			}"></div>
 			<div data-bind="visible: threadsAllowed, component: {
 				name: 'Checkbox',
 				params: {

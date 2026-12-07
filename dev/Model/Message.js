@@ -271,6 +271,35 @@ export class MessageModel extends AbstractModel {
 		toggleTag(this, keyword);
 	}
 
+	/**
+	 * SPF, DKIM and DMARC as the list shows them, or nothing when the server
+	 * added no Authentication-Results, so a row is not filled with "none" icons
+	 * @returns {Array}
+	 */
+	authResults() {
+		const results = [['SPF', this.spf], ['DKIM', this.dkim], ['DMARC', this.dmarc]];
+		return results.some(([, data]) => data.length)
+			? results.map(([name, data]) => {
+				const status = data[0]?.[0] || 'none';
+				return {
+					css: 'none' === status ? 'icon-ban'
+						: ('pass' === status ? 'icon-check iconcolor-green' : 'icon-x iconcolor-red'),
+					title: name + ': ' + status
+				};
+			})
+			: [];
+	}
+
+	/**
+	 * The meter's bands in the message view: below 33 low, from 66 high
+	 * @returns {string}
+	 */
+	spamLevel() {
+		return this.spamResult
+			? (this.isSpam || 66 <= this.spamScore ? 'high' : (33 <= this.spamScore ? 'medium' : 'low'))
+			: '';
+	}
+
 	spamStatus() {
 		let spam = this.spamResult;
 		return spam ? i18n(this.isSpam ? 'GLOBAL/SPAM' : 'GLOBAL/NOT_SPAM') + ': ' + spam : '';

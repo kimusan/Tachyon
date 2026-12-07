@@ -354,6 +354,12 @@ export class MailMessageList extends AbstractViewRight {
 		// observable itself, so changing it in settings reflows the list at once.
 		this.previewLines = SettingsUserStore.messageListPreviewLines;
 
+		// What a row tells about where it came from (#233), so a doubtful one can
+		// be judged without opening it
+		this.listShowEmail = SettingsUserStore.listShowEmail;
+		this.listShowAuth = SettingsUserStore.listShowAuth;
+		this.listShowSpam = SettingsUserStore.listShowSpam;
+
 		this.selector.on('ItemSelect', message => {
 			if (message) {
 				// A selection the list made itself is not a place the reader asked

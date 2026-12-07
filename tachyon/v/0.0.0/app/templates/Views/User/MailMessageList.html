@@ -162,7 +162,15 @@
 					<div class="checkboxMessage" data-bind="css: checked() ? 'icon-square-check' : 'icon-square'"></div>
 				</div><div>
 					<div class="flagParent"></div>
-					<div class="senderParent" data-bind="attr: {title: senderClearEmailsString}, text: senderEmailsString"></div>
+					<div class="senderParent" data-bind="attr: {title: senderClearEmailsString}">
+						<span data-bind="text: senderEmailsString"></span><span class="senderEmail" data-bind="visible: $root.listShowEmail() && senderClearEmailsString !== senderEmailsString, text: senderClearEmailsString"></span>
+					</div>
+					<!-- ko if: $root.listShowAuth() -->
+					<div class="authParent" data-bind="foreach: authResults()"><i data-bind="css: css, attr: {title: title}"></i></div>
+					<!-- /ko -->
+					<!-- ko if: $root.listShowSpam() -->
+					<div class="spamParent" data-bind="attr: {'data-level': spamLevel() || null, title: spamStatus()}"></div>
+					<!-- /ko -->
 					<div class="subjectParent" data-bind="text: subject"></div>
 					<div class="previewParent" data-bind="visible: $root.previewLines() && preview, text: preview"></div>
 					<div class="threads-len" data-bind="visible: 1 < threadsLen(), text: threadsLenText(), attr: {'data-unseen': threadUnseenLen() || null}"></div>
@@ -183,7 +191,15 @@
 					<div class="checkboxMessage" data-bind="css: checked() ? 'icon-square-check' : 'icon-square'"></div>
 				</div><div data-bind="attr:{style:indent()}, css:{reply:indent()}">
 					<div class="flagParent"></div>
-					<div class="senderParent" data-bind="attr: {title: senderClearEmailsString}, text: senderEmailsString"></div>
+					<div class="senderParent" data-bind="attr: {title: senderClearEmailsString}">
+						<span data-bind="text: senderEmailsString"></span><span class="senderEmail" data-bind="visible: $root.listShowEmail() && senderClearEmailsString !== senderEmailsString, text: senderClearEmailsString"></span>
+					</div>
+					<!-- ko if: $root.listShowAuth() -->
+					<div class="authParent" data-bind="foreach: authResults()"><i data-bind="css: css, attr: {title: title}"></i></div>
+					<!-- /ko -->
+					<!-- ko if: $root.listShowSpam() -->
+					<div class="spamParent" data-bind="attr: {'data-level': spamLevel() || null, title: spamStatus()}"></div>
+					<!-- /ko -->
 					<div class="subjectParent" data-bind="text: subject"></div>
 					<div class="previewParent" data-bind="visible: $root.previewLines() && preview, text: preview"></div>
 					<div class="threads-len" data-bind="visible: 1 < threadsLen(), text: threadsLenText(), attr: {'data-unseen': threadUnseenLen() || null}"></div>

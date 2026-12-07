@@ -634,6 +634,9 @@ class Actions
 						'simpleAttachmentsList' => false,
 						'listGrouped' => $oConfig->Get('defaults', 'mail_list_grouped', false),
 						'messageListPreviewLines' => (int) $oConfig->Get('defaults', 'mail_list_preview_lines', 0),
+						'listShowEmail' => (bool) $oConfig->Get('defaults', 'mail_list_show_email', false),
+						'listShowAuth' => (bool) $oConfig->Get('defaults', 'mail_list_show_auth', false),
+						'listShowSpam' => (bool) $oConfig->Get('defaults', 'mail_list_show_spam', false),
 						'MessagesPerPage' => static::messagesPerPageDefault($oConfig),
 						/**
 						 * The ceiling the user may choose, sent so the input can
@@ -765,6 +768,9 @@ class Actions
 					$aResult['simpleAttachmentsList'] = (bool)$oSettings->GetConf('simpleAttachmentsList', $aResult['simpleAttachmentsList']);
 					$aResult['listGrouped'] = (bool)$oSettings->GetConf('listGrouped', $aResult['listGrouped']);
 					$aResult['messageListPreviewLines'] = (int)$oSettings->GetConf('messageListPreviewLines', $aResult['messageListPreviewLines']);
+					$aResult['listShowEmail'] = (bool)$oSettings->GetConf('listShowEmail', $aResult['listShowEmail']);
+					$aResult['listShowAuth'] = (bool)$oSettings->GetConf('listShowAuth', $aResult['listShowAuth']);
+					$aResult['listShowSpam'] = (bool)$oSettings->GetConf('listShowSpam', $aResult['listShowSpam']);
 					$aResult['ContactsAutosave'] = (bool)$oSettings->GetConf('ContactsAutosave', $aResult['ContactsAutosave']);
 					$aResult['ContactsHideNoEmail'] = (bool)$oSettings->GetConf('ContactsHideNoEmail', $aResult['ContactsHideNoEmail']);
 					$aResult['calendarWeekNumbers'] = (bool)$oSettings->GetConf('calendarWeekNumbers', $aResult['calendarWeekNumbers']);
