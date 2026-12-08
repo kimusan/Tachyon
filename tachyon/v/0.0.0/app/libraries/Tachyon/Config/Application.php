@@ -382,6 +382,7 @@ Values:
 				'allow_draft_autosave'   => array(true),
 				'undo_send_delay'        => array(0, 'Seconds to delay sending (0 = disabled, max 30). Lets users cancel a send.'),
 				'mail_reply_same_folder' => array(false),
+				'mail_reply_from_alias'  => array(false, 'Reply from the alias address a message was delivered to, when it is on the account\'s own domains'),
 				'msg_default_action'     => array(1, '1 - reply, 2 - reply all'),
                 'collapse_blockquotes'   => array(true),
                 'allow_spellcheck'       => array(false)

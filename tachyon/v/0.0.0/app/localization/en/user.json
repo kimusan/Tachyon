@@ -657,6 +657,8 @@
 		"USE_THREADS": "Use threads",
 		"THREAD_ALGORITHM": "Threads algorithm",
 		"REPLY_SAME_FOLDER": "Place replies in the folder of the message being replied to",
+		"REPLY_FROM_ALIAS": "Reply from the alias a message was sent to",
+		"REPLY_FROM_ALIAS_HELP": "Only for addresses on your own domains, never for mailing lists, and only when your mail server recorded delivering the message to that address.",
 		"PREFER_HTML": "Prefer HTML to plain text",
 		"PREFER_HTML_INFO": "Messages sometimes come in both formats. This option controls whether you want the HTML part or the plain text part to be displayed.",
 		"REMOVE_COLORS": "Remove background and text colors from message body",

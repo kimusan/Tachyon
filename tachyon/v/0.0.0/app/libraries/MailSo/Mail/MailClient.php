@@ -48,7 +48,12 @@ class MailClient
 		return $this->oImapClient;
 	}
 
-	private function getEnvelopeOrHeadersRequestString() : string
+	/**
+	 * $bMessage adds what only an open message needs: where it was delivered,
+	 * so a reply can come from that alias (#192). Received lines are long and
+	 * many, so a list does not fetch them.
+	 */
+	private function getEnvelopeOrHeadersRequestString(bool $bMessage = false) : string
 	{
 		if ($this->oImapClient->Settings->message_all_headers) {
 			return FetchType::BODY_HEADER_PEEK;
@@ -109,6 +114,13 @@ class MailClient
 			$aHeaders[] = MimeHeader::X_VIRUS_STATUS;
 		}
 
+		if ($bMessage) {
+			$aHeaders[] = MimeHeader::RECEIVED;
+			$aHeaders[] = MimeHeader::X_ORIGINAL_TO;
+			$aHeaders[] = MimeHeader::ENVELOPE_TO;
+			$aHeaders[] = MimeHeader::LIST_ID;
+		}
+
 		\Tachyon\Api::Actions()->Plugins()->RunHook('imap.message-headers', array(&$aHeaders));
 
 		return FetchType::BuildBodyCustomHeaderRequest($aHeaders, true);
@@ -156,7 +168,7 @@ class MailClient
 			FetchType::RFC822_SIZE,
 			FetchType::INTERNALDATE,
 			FetchType::FLAGS,
-			$this->getEnvelopeOrHeadersRequestString()
+			$this->getEnvelopeOrHeadersRequestString(true)
 		);
 
 		$aFetchResponse = $this->oImapClient->Fetch(array(FetchType::BODYSTRUCTURE), $iIndex, $bIndexIsUid);

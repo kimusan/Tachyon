@@ -95,6 +95,63 @@ const
 		return IdentityUserStore.find(item => addresses.includes(item.email));
 	},
 
+	isPrivateIp = ip => /^(10|127|0)\.|^169\.254\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(ip)
+		|| /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(ip)
+		|| /^(::1?$|f[cd]|fe[89ab])/i.test(ip)
+		|| /^::ffff:/i.test(ip) && isPrivateIp(ip.slice(7)),
+
+	/**
+	 * The addresses a message was delivered to, as the receiving servers wrote
+	 * them down (#192): Delivered-To, X-Original-To, Envelope-To and the "for"
+	 * of the Received lines. Only headers our side added count. Those sit on
+	 * top, so they are read downwards until the Received line of the hop where
+	 * the message came in from a public address. Everything below that came
+	 * with the message, and a sender can write anything there.
+	 * @returns {Set} lower case addresses
+	 */
+	deliveredAddresses = message => {
+		const result = new Set,
+			add = value => (value.match(/[^\s<>,;"]+@[^\s<>,;"]+/g) || []).forEach(email => result.add(email.toLowerCase()));
+		for (const header of message.headers()) {
+			const name = header.name.toLowerCase();
+			if ('received' === name) {
+				const value = header.value.replace(/\s+/g, ' '),
+					rcpt = value.match(/ for <?([^\s<>;]+@[^\s<>;]+)>?/i),
+					ip = value.split(/ by /i)[0].match(/^ ?from .*\[(?:IPv6:)?([0-9a-f.:]+)\]/i)?.[1];
+				rcpt && add(rcpt[1]);
+				if (ip && !isPrivateIp(ip)) {
+					break;
+				}
+			} else if (['delivered-to', 'x-original-to', 'envelope-to'].includes(name)) {
+				add(header.value);
+			}
+		}
+		return result;
+	},
+
+	/**
+	 * An alias or catch-all address to reply from, when no identity matched
+	 * (#192). It has to be a To or Cc address on the account's domain or on
+	 * one of its identities' domains, and delivery headers have to confirm it.
+	 * Mailing lists are left out: their address is in To, and replying from it
+	 * was #9. So is a message Bcc'd to us, where To names somebody else.
+	 * @returns {?EmailModel}
+	 */
+	replyAlias = (message, delivered) => {
+		if (message.headers().valueByName('List-Id')) {
+			return null;
+		}
+		const account = AccountUserStore.email().toLowerCase(),
+			domains = new Set([account.replace(/^.*@/, '')]);
+		IdentityUserStore.forEach(identity => domains.add(identity.domain.toLowerCase()));
+		return message.to.concat(message.cc).find(email => {
+			const address = email.email.toLowerCase();
+			return address !== account
+				&& domains.has(email.domain.toLowerCase())
+				&& delivered.has(address);
+		}) || null;
+	},
+
 	/**
 	 * @param {Function} fKoValue
 	 * @param {Array} emails
@@ -945,17 +1002,29 @@ export class ComposePopupView extends AbstractViewPopup {
 
 		this.reset();
 
-		let identity = null;
+		let identity = null, alias = null;
 		if (oLastMessage) {
 			switch (options.mode) {
 				case ComposeType.Reply:
 				case ComposeType.ReplyAll:
 				case ComposeType.Forward:
-				case ComposeType.ForwardAsAttachment:
+				case ComposeType.ForwardAsAttachment: {
+					const delivered = deliveredAddresses(oLastMessage);
+					// The mailbox's own address is always among them, and is the
+					// default anyway; only another identity says something
+					delivered.delete(mEmail.toLowerCase());
 					identity = findIdentity(oLastMessage.to.concat(oLastMessage.cc, oLastMessage.bcc))
 						|| findIdentity(oLastMessage.from)
-						/* || findIdentity(oLastMessage.deliveredTo)*/;
-					break;
+						|| IdentityUserStore.find(item => delivered.has(item.email.toLowerCase()));
+					if (!identity && SettingsUserStore.replyFromAlias()
+					 && (ComposeType.Reply === options.mode || ComposeType.ReplyAll === options.mode)) {
+						alias = replyAlias(oLastMessage, delivered);
+						// Signature and Sent folder still come from an identity,
+						// one on the alias's domain if there is one
+						identity = alias
+							&& IdentityUserStore.find(item => item.domain.toLowerCase() === alias.domain.toLowerCase());
+					}
+				} break;
 				case ComposeType.Draft:
 					identity = findIdentity(oLastMessage.from.concat(oLastMessage.replyTo));
 					break;
@@ -967,6 +1036,9 @@ export class ComposePopupView extends AbstractViewPopup {
 		if (identity) {
 //			excludeEmail.add(identity.email);
 			excludeEmail[identity.email] = true;
+		}
+		if (alias) {
+			excludeEmail[alias.email] = true;
 		}
 
 		if (arrayLength(options.to)) {
@@ -1150,6 +1222,9 @@ export class ComposePopupView extends AbstractViewPopup {
 		}
 
 		this.currentIdentity(identity);
+		if (alias) {
+			this.from((identity?.name ? identity.name + ' ' : '') + '<' + alias.email + '>');
+		}
 	}
 
 	setFocusInPopup() {

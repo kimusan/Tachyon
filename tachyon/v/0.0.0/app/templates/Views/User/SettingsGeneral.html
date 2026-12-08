@@ -307,6 +307,14 @@
 			<div data-bind="component: {
 				name: 'Checkbox',
 				params: {
+					label: 'SETTINGS_GENERAL/REPLY_FROM_ALIAS',
+					value: replyFromAlias
+				}
+			}"></div>
+			<span class="help-block" data-bind="visible: replyFromAlias" data-i18n="SETTINGS_GENERAL/REPLY_FROM_ALIAS_HELP"></span>
+			<div data-bind="component: {
+				name: 'Checkbox',
+				params: {
 					label: 'COMPOSE/ALLOW_DRAFT_AUTOSAVE',
 					value: allowDraftAutosave
 				}
