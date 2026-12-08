@@ -1,0 +1,20 @@
+{
+	"PHISHING_GUARD": {
+		"TITLE": "This message may not be what it seems",
+		"NAME_HIDES_ADDRESS": "The sender's name shows %NAMED%, but the message comes from %EMAIL%.",
+		"SENDER_PUNYCODE": "The sender's domain %DOMAIN% uses look-alike characters from other alphabets.",
+		"SENDER_LOOKALIKE": "The sender's domain %DOMAIN% looks like your own %OWN%, but is not.",
+		"REPLY_TO_ELSEWHERE": "Replies go to %REPLY_TO%, not to the sender %EMAIL%.",
+		"DMARC_FAIL": "The sender's domain %DOMAIN% did not confirm that it sent this message (DMARC failed).",
+		"LINK_MISMATCH": "A link shows %SHOWN% but leads to %HOST%.",
+		"LINK_MISMATCH_MORE": "And %COUNT% more links like that.",
+		"LINK_PUNYCODE": "%COUNT% link(s) lead to a domain with look-alike characters from other alphabets.",
+		"LINK_IP": "%COUNT% link(s) lead to a bare IP address instead of a domain.",
+		"SHORT_LINKS": "Short links hide where they lead",
+		"CHECK": "Where does it lead?",
+		"CHECK_FAILED": "Could not find out.",
+		"CHECK_NO_REDIRECT": "It leads nowhere else (HTTP %STATUS%); the link may be dead.",
+		"CHECK_UNSETTLED": "Still redirecting after several steps, last at %URL%",
+		"CHECK_NOTE": "Checking asks the short link service from the server. The service sees that, and may count it as a visit."
+	}
+}

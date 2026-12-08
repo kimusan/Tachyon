@@ -1,0 +1,23 @@
+<div class="phishingGuard" data-bind="visible: warnings().length || shortLinks().length, css: { high: high }">
+	<!-- ko if: warnings().length -->
+	<div class="phishingGuard-title"><i class="icon-triangle-alert"></i> <span data-bind="text: t('TITLE')"></span></div>
+	<ul data-bind="foreach: warnings">
+		<li data-bind="text: text, css: level"></li>
+	</ul>
+	<!-- /ko -->
+	<!-- ko if: shortLinks().length -->
+	<div class="phishingGuard-title"><i class="icon-link"></i> <span data-bind="text: t('SHORT_LINKS')"></span></div>
+	<ul data-bind="foreach: shortLinks">
+		<li>
+			<code data-bind="text: url"></code>
+			<!-- ko if: $parent.canUnshorten -->
+			<a href="#" class="btn btn-thin" data-bind="click: check, visible: !result() && !busy() && !error(), text: $parent.t('CHECK')"></a>
+			<i class="icon-spinner" data-bind="visible: busy"></i>
+			<span data-bind="visible: result">&rarr; <code data-bind="text: result"></code></span>
+			<span class="iconcolor-red" data-bind="visible: error, text: error"></span>
+			<!-- /ko -->
+		</li>
+	</ul>
+	<div class="phishingGuard-note" data-bind="visible: canUnshorten, text: t('CHECK_NOTE')"></div>
+	<!-- /ko -->
+</div>

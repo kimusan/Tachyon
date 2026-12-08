@@ -1,0 +1,41 @@
+.phishingGuard {
+	border: 1px solid #e9a100;
+	border-inline-start-width: 4px;
+	border-radius: var(--border-radius, 5px);
+	background: rgba(233, 161, 0, .08);
+	margin: 6px 10px;
+	padding: 6px 10px;
+}
+
+.phishingGuard.high {
+	border-color: #d33;
+	background: rgba(221, 51, 51, .08);
+}
+
+.phishingGuard-title {
+	font-weight: bold;
+	margin: 2px 0;
+}
+
+.phishingGuard ul {
+	margin: 2px 0 4px 1.4em;
+	padding: 0;
+}
+
+.phishingGuard li {
+	margin: 2px 0;
+	overflow-wrap: anywhere;
+}
+
+.phishingGuard code {
+	font-size: 90%;
+}
+
+.phishingGuard .btn-thin {
+	margin-inline-start: .5em;
+}
+
+.phishingGuard-note {
+	font-size: 85%;
+	opacity: .75;
+}
