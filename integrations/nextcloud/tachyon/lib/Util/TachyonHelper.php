@@ -86,12 +86,9 @@ class TachyonHelper
 				&& Server::get(IGroupManager::class)->isAdmin($user->getUID())
 				&& !$oActions->IsAdminLoggined(false)
 				) {
-					$sRand = \MailSo\Base\Utils::Sha1Rand();
-					if ($oActions->Cacher(null, true)->Set(\Tachyon\KeyPathHelper::SessionAdminKey($sRand), \time())) {
-						$sToken = \Tachyon\Utils::EncodeKeyValuesQ(array('token', $sRand));
-//						$oActions->setAdminAuthToken($sToken);
-						\Tachyon\Util\Cookies::set('smadmin', $sToken);
-					}
+					$sRand = $oActions->newAdminSession();
+					$sToken = \Tachyon\Utils::EncodeKeyValuesQ(array('token', $sRand));
+					\Tachyon\Util\Cookies::set('smadmin', $sToken);
 				}
 			} else {
 				$doLogin = !$oActions->getMainAccountFromToken(false);

@@ -137,7 +137,7 @@ class Actions
 
 			$this->logWrite(
 				'[SM:' . APP_VERSION . '][IP:'
-				. $oHttp->GetClientIp($this->oConfig->Get('labs', 'http_client_ip_check_proxy', false))
+				. $this->ClientIp()
 				. '][PID:' . (\MailSo\Base\Utils::FunctionCallable('getmypid') ? \getmypid() : 'unknown')
 				. '][' . \MailSo\Base\Http::GetServer('SERVER_SOFTWARE', '~')
 				. '][' . \PHP_SAPI
@@ -293,7 +293,7 @@ class Actions
 		if (false !== \strpos($sLine, '{request:')) {
 			if (false !== \strpos($sLine, '{request:ip}')) {
 				$sLine = \str_replace('{request:ip}',
-					$this->Http()->GetClientIp($this->oConfig->Get('labs', 'http_client_ip_check_proxy', false)),
+					$this->ClientIp(),
 					$sLine);
 			}
 
@@ -320,7 +320,7 @@ class Actions
 
 			if (false !== \strpos($sLine, '{user:ip}')) {
 				$sLine = \str_replace('{user:ip}',
-					$this->Http()->GetClientIp($this->oConfig->Get('labs', 'http_client_ip_check_proxy', false)),
+					$this->ClientIp(),
 					$sLine);
 			}
 
@@ -407,6 +407,37 @@ class Actions
 	public function GetAccount(bool $bThrowExceptionOnFalse = false): ?Model\Account
 	{
 		return $this->getAccountFromToken($bThrowExceptionOnFalse);
+	}
+
+	/**
+	 * The client's address for the logs. With labs.http_client_ip_check_proxy,
+	 * X-Forwarded-For from an address not in labs.http_trusted_proxies is
+	 * ignored. That is right for clients, but a proxy left out of the list (on
+	 * a Docker network, say) gets its own address logged for every request,
+	 * and fail2ban bans it, so say so, at most once a day.
+	 */
+	public function ClientIp(): string
+	{
+		$bCheckProxy = (bool) $this->oConfig->Get('labs', 'http_client_ip_check_proxy', false);
+		$sTrusted = (string) $this->oConfig->Get('labs', 'http_trusted_proxies', '127.0.0.1/8 ::1');
+		$sRemote = (string) \MailSo\Base\Http::GetServer('REMOTE_ADDR', '');
+		if ($bCheckProxy && \strlen((string) \MailSo\Base\Http::GetServer('HTTP_X_FORWARDED_FOR', ''))
+		 && !\MailSo\Base\Http::IpInList($sRemote, $sTrusted)
+		) {
+			$sMarker = \APP_PRIVATE_DATA . 'x-forwarded-for-untrusted.warned';
+			$iWarned = \is_file($sMarker) ? (int) \filemtime($sMarker) : 0;
+			if (\time() - $iWarned > 86400 && @\touch($sMarker)) {
+				$sMsg = "X-Forwarded-For from {$sRemote} ignored: that address is not in"
+					. ' labs.http_trusted_proxies. If it is your reverse proxy, add it there (see SECURITY.md),'
+					. ' or the proxy\'s address is logged for every client';
+				if ($this->oLogger && $this->oLogger->IsEnabled()) {
+					$this->logWrite($sMsg, \LOG_WARNING, 'HTTP');
+				} else {
+					\error_log("Tachyon: {$sMsg}");
+				}
+			}
+		}
+		return $this->Http()->GetClientIp($bCheckProxy, $sTrusted);
 	}
 
 	public function Http(): \MailSo\Base\Http
@@ -1038,6 +1069,20 @@ class Actions
 		}
 		$aResult[Capa::SIEVE] = $bAdmin || ($oAccount && $oAccount->Domain()->SieveSettings()->enabled);
 		return $aResult;
+	}
+
+	/**
+	 * Refuses a CardDAV ('contacts') or CalDAV ('calendar') sync action when
+	 * the admin has turned sync off: hiding it in the interface is not enough,
+	 * the actions can be called directly.
+	 */
+	protected function requireDavSync(string $sSection) : void
+	{
+		if (!$this->oConfig->Get($sSection, 'allow_sync', false)) {
+			throw new Exceptions\ClientException('calendar' === $sSection
+				? Notifications::CalendarSyncError : Notifications::ContactsSyncError,
+				null, 'Sync is turned off by the administrator');
+		}
 	}
 
 	public function GetCapa(string $sName, ?Model\Account $oAccount = null): bool
