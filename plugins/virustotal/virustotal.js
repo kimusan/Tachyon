@@ -94,8 +94,7 @@
 		attachmentParams = attachment => ({
 			folder: attachment.folder || '',
 			uid: String(attachment.uid || ''),
-			mimeIndex: String(attachment.mimeIndex || ''),
-			file_name: attachment.fileName || 'attachment.bin'
+			mimeIndex: String(attachment.mimeIndex || '')
 		});
 
 	const showResult = (view, title, body, guiUrl) => {
