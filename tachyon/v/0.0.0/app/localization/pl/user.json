@@ -592,7 +592,12 @@
 		"PREVIEW_LINES_NONE": "Brak podglądu",
 		"PREVIEW_LINES_ONE": "Jedna linia",
 		"PREVIEW_LINES_TWO": "Dwie linie",
-		"PREVIEW_LINES_UNSUPPORTED": "Twój serwer poczty nie może generować podglądów, więc opcja ta nie da żadnego efektu."
+		"PREVIEW_LINES_UNSUPPORTED": "Twój serwer poczty nie może generować podglądów, więc opcja ta nie da żadnego efektu.",
+		"REPLY_FROM_ALIAS": "Odpowiedź z aliasu, na który wysłano wiadomość",
+		"REPLY_FROM_ALIAS_HELP": "Dotyczy wyłącznie adresów w Twoich własnych domenach, nigdy list mailingowych, i tylko wtedy, gdy Twój serwer pocztowy odnotował dostarczenie wiadomości pod dany adres.",
+		"LIST_SHOW_EMAIL": "Wyświetl adres nadawcy obok nazwy",
+		"LIST_SHOW_AUTH": "Pokaż wyniki SPF, DKIM i DMARC",
+		"LIST_SHOW_SPAM": "Pokaż wynik spamu"
 	},
 	"SETTINGS_CONTACTS": {
 		"LABEL_CONTACTS_AUTOSAVE": "Automatycznie dodawaj odbiorców do książki adresowej",
