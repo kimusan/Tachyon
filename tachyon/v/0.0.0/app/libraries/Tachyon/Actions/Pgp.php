@@ -87,18 +87,12 @@ trait Pgp
 		 * BSD 4.4 max length = 104
 		 */
 		if (80 < \strlen($homedir)) {
-			\clearstatcache();
 			// First try a symbolic link
-			$tmpdir = \sys_get_temp_dir() . '/tachyon';
-//			if (\Tachyon\Utils::inOpenBasedir($tmpdir) &&
-			\is_dir($tmpdir) || \mkdir($tmpdir, 0700);
-			if (\is_dir($tmpdir) && \is_writable($tmpdir)) {
-				$link = $tmpdir . '/' . \md5($homedir);
-				if (\is_link($link) || \symlink($homedir, $link)) {
-					$homedir = $link;
-				} else {
-					$this->logWrite("symlink('{$homedir}', '{$link}') failed", \LOG_WARNING, 'GnuPG');
-				}
+			$link = GnuPG::shortHomedir($homedir, \sys_get_temp_dir() . '/tachyon');
+			if ($link) {
+				$homedir = $link;
+			} else {
+				$this->logWrite("no short link to '{$homedir}'", \LOG_WARNING, 'GnuPG');
 			}
 			// Else try ~/.gnupg/ + hash(email address)
 			if (80 < \strlen($homedir)) {
@@ -109,7 +103,10 @@ trait Pgp
 					$tmpdir .= \sha1($oAccount->Email());
 				}
 //				if (\Tachyon\Utils::inOpenBasedir($tmpdir) &&
-				if (\is_dir($tmpdir) || \is_link($tmpdir) || \symlink($homedir, $tmpdir) || \mkdir($tmpdir, 0700, true)) {
+				// A link made earlier must still point at this user's homedir
+				if (\is_link($tmpdir) ? \readlink($tmpdir) === $homedir
+					: (\is_dir($tmpdir) || \symlink($homedir, $tmpdir) || \mkdir($tmpdir, 0700, true))
+				) {
 					$homedir = $tmpdir;
 				}
 			}
