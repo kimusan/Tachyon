@@ -481,6 +481,13 @@ export const
 
 			let value;
 
+			// A name makes the element a named property of document (img, form,
+			// embed, object) or window (a), and those hide the app's own, such
+			// as document.createElement, while the message is shown. Prefixed
+			// like the classes, it can't hit anything the app uses.
+			value = getAttribute('name');
+			value && !value.startsWith('msg-') && setAttribute('name', 'msg-' + value);
+
 //			if ('TABLE' === name || 'TD' === name || 'TH' === name) {
 			if (!oStyle.backgroundImage) {
 				if ('TD' !== name && 'TH' !== name) {
