@@ -15,8 +15,8 @@ class DeeplTranslatePlugin extends \Tachyon\Plugins\AbstractPlugin
 		NAME     = 'DeepL Translate',
 		AUTHOR   = 'Tachyon',
 		URL      = 'https://github.com/kimusan/Tachyon',
-		VERSION  = '0.4',
-		RELEASE  = '2026-10-28',
+		VERSION  = '0.5',
+		RELEASE  = '2026-12-10',
 		REQUIRED = '4.7.0',
 		CATEGORY = 'General',
 		LICENSE  = 'MIT',
@@ -101,6 +101,7 @@ class DeeplTranslatePlugin extends \Tachyon\Plugins\AbstractPlugin
 	 */
 	public function DoDeeplTranslate()
 	{
+		$this->requireSession();
 		$aTexts = $this->jsonParam('texts', array());
 		if (!\is_array($aTexts) || !$aTexts) {
 			return $this->jsonResponse(__FUNCTION__, false);
@@ -136,6 +137,7 @@ class DeeplTranslatePlugin extends \Tachyon\Plugins\AbstractPlugin
 
 	public function DoDeeplUsage()
 	{
+		$this->requireSession();
 		return $this->jsonResponse(__FUNCTION__, $this->call('GET', '/v2/usage'));
 	}
 
@@ -145,6 +147,7 @@ class DeeplTranslatePlugin extends \Tachyon\Plugins\AbstractPlugin
 	 */
 	public function DoDeeplLanguages()
 	{
+		$this->requireSession();
 		$oCacher = $this->Manager()->Actions()->Cacher();
 		// The key names the shape, so an install holding the plain list of codes
 		// this used to cache is not served it as the objects below
@@ -201,6 +204,7 @@ class DeeplTranslatePlugin extends \Tachyon\Plugins\AbstractPlugin
 	 */
 	public function DoDeeplSettings()
 	{
+		$this->requireSession();
 		$aSettings = $this->getUserSettings();
 
 		if ($this->jsonParam('save', false)) {
@@ -225,6 +229,19 @@ class DeeplTranslatePlugin extends \Tachyon\Plugins\AbstractPlugin
 			'has_user_key' => !empty($aSettings['auth_key']) ? 1 : 0,
 			'configured' => \strlen($this->resolveKey()) ? 1 : 0
 		));
+	}
+
+	/**
+	 * Cores before 4.9.0 run a plugin's JSON actions for anyone who has the
+	 * login page. These only asked for a session when they read the user's
+	 * settings, which they skip when users may not bring their own key: then
+	 * anyone could translate on the install's key and read its quota.
+	 *
+	 * @throws \Tachyon\Exceptions\ClientException without a session
+	 */
+	private function requireSession() : void
+	{
+		$this->Manager()->Actions()->getAccountFromToken();
 	}
 
 	private function targetLang() : string
