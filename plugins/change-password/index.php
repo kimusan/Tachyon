@@ -142,6 +142,18 @@ class ChangePasswordPlugin extends \Tachyon\Plugins\AbstractPlugin
 		return $result;
 	}
 
+	/**
+	 * login.fault_delay, as after a failed login: whoever holds a session could
+	 * otherwise try passwords against the current one at full speed.
+	 */
+	protected function wrongPasswordDelay() : void
+	{
+		$iDelay = (int) $this->Manager()->Actions()->Config()->Get('login', 'fault_delay', 5);
+		if (0 < $iDelay) {
+			\sleep($iDelay);
+		}
+	}
+
 	public function ChangePassword()
 	{
 		$oActions = $this->Manager()->Actions();
@@ -152,8 +164,9 @@ class ChangePasswordPlugin extends \Tachyon\Plugins\AbstractPlugin
 			throw new ClientException(static::CouldNotSaveNewPassword);
 		}
 
-		$sPrevPassword = $this->jsonParam('PrevPassword');
-		if ($sPrevPassword !== $oAccount->IncPassword()) {
+		$sPrevPassword = (string) $this->jsonParam('PrevPassword');
+		if (!\hash_equals($oAccount->IncPassword(), $sPrevPassword)) {
+			$this->wrongPasswordDelay();
 			throw new ClientException(static::CurrentPasswordIncorrect, null, $oActions->StaticI18N('NOTIFICATIONS/CURRENT_PASSWORD_INCORRECT'));
 		}
 		$oPrevPassword = new \Tachyon\Util\SensitiveString($sPrevPassword);
