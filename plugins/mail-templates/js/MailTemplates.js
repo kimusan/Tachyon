@@ -26,6 +26,24 @@
 	};
 
 	/**
+	 * A template is a message in a folder, and whoever can put one there (a
+	 * shared folder, a Sieve rule, a received message saved as a template) wrote
+	 * its HTML. The editor sits in the app's own page and only cleans pastes, so
+	 * the HTML is cleaned as a received message's is: a <meta> refresh or a
+	 * global <style> no longer reaches the app. Its images stay, as the user's
+	 * own messages keep theirs when replied to.
+	 */
+	const cleanTemplateHtml = html => {
+		const tpl = document.createElement('template');
+		tpl.innerHTML = rl.Utils.cleanHtml(html).html;
+		tpl.content.querySelectorAll('[data-x-src]').forEach(img => {
+			img.setAttribute('src', img.getAttribute('data-x-src'));
+			img.removeAttribute('data-x-src');
+		});
+		return tpl.innerHTML;
+	};
+
+	/**
 	 * The template goes above what is already in the editor, so the signature a
 	 * new message starts with survives. Mode follows the editor, not the
 	 * template, because switching it would throw away whichever of the two is
@@ -35,7 +53,7 @@
 		const isHtml = body.startsWith(':HTML:'),
 			text = isHtml ? body.slice(6) : body;
 		if (editor.isHtml()) {
-			editor.setHtml((isHtml ? text : rl.Utils.plainToHtml(text)) + editor.getData());
+			editor.setHtml((isHtml ? cleanTemplateHtml(text) : rl.Utils.plainToHtml(text)) + editor.getData());
 		} else {
 			editor.setPlain((isHtml ? rl.Utils.htmlToPlain(text) : text) + '\n' + editor.getData());
 		}
