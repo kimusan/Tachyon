@@ -57,7 +57,10 @@ $aGood = ['configs/application.ini', 'domains/example.com.json', 'storage/x/y.js
 	'plugins/avatars/index.php', 'AddressBook.sqlite'];
 $aEntries = $oMethod->invoke(null, $fBuild($aGood));
 check(null !== $aEntries, 'a genuine backup is refused');
-check(count($aEntries) === count($aGood), 'a genuine backup loses entries: '.count($aEntries));
+check(count($aEntries) === count($aGood) - 1, 'a genuine backup loses entries: '.count($aEntries));
+// plugins/ is code: in the backup, but a restore leaves it out
+check(!in_array('plugins/avatars/index.php', $aEntries, true), 'plugin code is restored');
+check(in_array('configs/application.ini', $aEntries, true), 'the configuration is not restored');
 
 foreach ([
 	['../../index.php'            => 'a parent traversal'],
