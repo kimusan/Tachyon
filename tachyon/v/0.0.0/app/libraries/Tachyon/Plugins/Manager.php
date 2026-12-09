@@ -8,6 +8,17 @@ class Manager
 
 	private \Tachyon\Actions $oActions;
 
+	/**
+	 * The login buttons of login-gmail, login-o365 and login-oauth2 ask for
+	 * their authorization URL before anyone is logged in. Their releases
+	 * predate the public flag of addJsonHook(), so they are listed here.
+	 */
+	private const PUBLIC_JSON_BEFORE_FLAG = [
+		'DoPluginLoginGMailAuthUrl',
+		'DoPluginLoginO365AuthUrl',
+		'DoPluginLoginOAuth2AuthUrl',
+	];
+
 	private array
 		$aHooks = array(),
 		$aCss = array([], []),
@@ -16,6 +27,7 @@ class Manager
 		$aAdminTemplates = array(),
 		$aAdditionalParts = array(),
 		$aAdditionalJson = array(),
+		$aPublicJson = array(),
 		$aPlugins = array();
 
 	private bool $bIsEnabled;
@@ -413,11 +425,17 @@ class Manager
 		return $bResult;
 	}
 
-	public function AddAdditionalJsonAction(string $sActionName, callable $mCallback) : self
+	/**
+	 * $bPublic: the action may run without a session (login flows). Every
+	 * other plugin action needs one, like core's own: a user session, or an
+	 * admin session when called through the admin panel.
+	 */
+	public function AddAdditionalJsonAction(string $sActionName, callable $mCallback, bool $bPublic = false) : self
 	{
 		$sActionName = "DoPlugin{$sActionName}";
 		if ($this->bIsEnabled && \strlen($sActionName) && !isset($this->aAdditionalJson[$sActionName])) {
 			$this->aAdditionalJson[$sActionName] = $mCallback;
+			$bPublic && ($this->aPublicJson[$sActionName] = true);
 		}
 		return $this;
 	}
@@ -428,11 +446,27 @@ class Manager
 	}
 
 	/**
+	 * Throws when the action needs a session and there is none.
+	 */
+	public function RequireJsonSession(string $sActionName) : void
+	{
+		if (empty($this->aPublicJson[$sActionName]) && !\in_array($sActionName, static::PUBLIC_JSON_BEFORE_FLAG)) {
+			$this->oActions instanceof \Tachyon\ActionsAdmin
+				? $this->oActions->IsAdminLoggined()
+				: $this->oActions->getAccountFromToken();
+		}
+	}
+
+	/**
 	 * @return mixed
 	 */
 	public function RunAdditionalJson(string $sActionName)
 	{
-		return $this->HasAdditionalJson($sActionName) ? $this->aAdditionalJson[$sActionName]() : false;
+		if (!$this->HasAdditionalJson($sActionName)) {
+			return false;
+		}
+		$this->RequireJsonSession($sActionName);
+		return $this->aAdditionalJson[$sActionName]();
 	}
 
 	/**
