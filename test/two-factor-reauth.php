@@ -2,6 +2,13 @@
 
 // Run with: php test/two-factor-reauth.php
 define('APP_VERSION', 'test');
+// The code check takes a lock file there
+define('APP_PRIVATE_DATA', sys_get_temp_dir().'/two-factor-reauth-'.getmypid().'/');
+mkdir(APP_PRIVATE_DATA);
+register_shutdown_function(static function () {
+	array_map('unlink', glob(APP_PRIVATE_DATA.'*'));
+	rmdir(APP_PRIVATE_DATA);
+});
 spl_autoload_register(static function (string $class): void {
 	$base = dirname(__DIR__).'/tachyon/v/0.0.0/app/libraries/';
 	$file = str_starts_with($class, 'Tachyon\\Util\\')

@@ -10,8 +10,8 @@ class TwoFactorAuthPlugin extends \Tachyon\Plugins\AbstractPlugin
 {
 	const
 		NAME     = 'Two Factor Authentication',
-		VERSION  = '2.20.0',
-		RELEASE  = '2026-10-07',
+		VERSION  = '2.21.0',
+		RELEASE  = '2026-12-10',
 		REQUIRED = '2.36.0',
 		CATEGORY = 'Login',
 		DESCRIPTION = 'Provides support for TOTP 2FA',
@@ -321,8 +321,52 @@ class TwoFactorAuthPlugin extends \Tachyon\Plugins\AbstractPlugin
 	/**
 	 * One code, checked and recorded: failures counted, spent backup codes and
 	 * the last time step stored, whatever the outcome.
+	 *
+	 * Under a per-account lock, with the record read again once it is held:
+	 * parallel requests each read the same failures and saved their own, so a
+	 * batch of wrong codes sent at once counted as one, and the lockout no
+	 * longer limited guessing. $aRecord is only what the caller saw, and unused.
 	 */
 	protected function checkCode(MainAccount $oAccount, array $aRecord, string $sCode, bool $bMarkTested = false) : string
+	{
+		return $this->withRecordLock($oAccount, function () use ($oAccount, $sCode, $bMarkTested) {
+			// Gone meanwhile (cleared in another request): nothing to check against
+			$aRecord = $this->loadRecord($oAccount);
+			return $aRecord ? $this->checkCodeLocked($oAccount, $aRecord, $sCode, $bMarkTested) : 'wrong';
+		});
+	}
+
+	/**
+	 * flock() on a file in the data folder: the storage may not be files.
+	 * Without the lock (a data folder that refuses it), the check runs
+	 * unguarded, as it always did.
+	 */
+	protected function withRecordLock(MainAccount $oAccount, callable $fn)
+	{
+		$rLock = @\fopen(static::lockFile($oAccount), 'c');
+		if ($rLock && !\flock($rLock, \LOCK_EX)) {
+			\fclose($rLock);
+			$rLock = null;
+		}
+		if (!$rLock) {
+			$this->Logger()->Write('TFA: could not take the lock, checking unguarded', \LOG_WARNING);
+		}
+		try {
+			return $fn();
+		} finally {
+			if ($rLock) {
+				\flock($rLock, \LOCK_UN);
+				\fclose($rLock);
+			}
+		}
+	}
+
+	public static function lockFile(MainAccount $oAccount) : string
+	{
+		return \APP_PRIVATE_DATA . 'two-factor-' . \sha1(\strtolower($oAccount->Email())) . '.lock';
+	}
+
+	private function checkCodeLocked(MainAccount $oAccount, array $aRecord, string $sCode, bool $bMarkTested) : string
 	{
 		$oProvider = $this->TwoFactorAuthProvider($oAccount);
 		// A provider that only answers yes or no is taken to match the current step.
