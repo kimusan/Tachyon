@@ -121,9 +121,8 @@ class Certificate
 			'private_key_type'   => $this->keyType,
 			'encrypt_key'        => true,
 			'encrypt_key_cipher' => $this->cipher,
-			// v3_ca    = Extensions to use when signing a CA
-			// usr_cert = Extensions for when we sign normal certs (specified as default)
-			'x509_extensions'    => 'tachyon_ca', // v3_ca | usr_cert
+			// An end entity certificate, not a CA
+			'x509_extensions'    => 'tachyon_cert',
 			// Extensions to add to a certificate request
 			'req_extensions'     => 'tachyon_req', // v3_req
 		);
@@ -140,15 +139,11 @@ class Certificate
 				throw new \RuntimeException('OpenSSL pkey: ' . \openssl_error_string());
 			}
 		}
+		// Without a key, openssl_csr_new() makes one
 		$csr = \openssl_csr_new($dn, $pkey, $options);
 		if ($csr) {
-			$this->x509 = \openssl_csr_sign(
-				$csr,
-				\file_get_contents(__DIR__ . '/tachyon.crt'),
-				\file_get_contents(__DIR__ . '/tachyon.key'),
-				$this->days,
-				$options
-			);
+			// Signed with its own key: there is no CA behind these
+			$this->x509 = \openssl_csr_sign($csr, null, $pkey, $this->days, $options);
 			if ($this->x509/* && $this->canSign() && $this->canEncrypt()*/) {
 				$this->pkey = $pkey;
 				$privateKey || \openssl_pkey_export($pkey, $privateKey, $passphrase);
