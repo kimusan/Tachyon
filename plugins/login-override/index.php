@@ -4,8 +4,8 @@ class LoginOverridePlugin extends \Tachyon\Plugins\AbstractPlugin
 {
 	const
 		NAME = 'Login Override',
-		VERSION = '2.4',
-		RELEASE = '2024-09-20',
+		VERSION = '2.5',
+		RELEASE = '2026-12-10',
 		REQUIRED = '2.36.1',
 		CATEGORY = 'Filters',
 		DESCRIPTION = 'Override IMAP/SMTP login credentials for specific users.';
@@ -19,7 +19,9 @@ class LoginOverridePlugin extends \Tachyon\Plugins\AbstractPlugin
 
 	public function MapEmailAddress(string &$sEmail, string &$sImapUser, string &$sPassword, string &$sSmtpUser)
 	{
-		$sMapping = \trim($this->Config()->Get('plugin', 'email_mapping', ''));
+		// Stored encrypted (SetEncrypted() below); read as it was stored, or the
+		// lines compare against ciphertext and never match
+		$sMapping = \trim((string) $this->Config()->getDecrypted('plugin', 'email_mapping', ''));
 		if (!empty($sMapping)) {
 			$aList = \preg_split('/\\R/', $sMapping);
 			foreach ($aList as $sLine) {
