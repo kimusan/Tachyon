@@ -892,19 +892,24 @@ export const
 
 		tmpl.innerHTML = aText.join('\n')
 			// .replace(/~~~\/blockquote~~~\n~~~blockquote~~~/g, '\n')
-			.replace(/&/g, '&amp;')
-			.replace(/>/g, '&gt;')
-			.replace(/</g, '&lt;')
+			// The quote too: a URL or address in the text goes into href="",
+			// and one with a quote in it would close that and add attributes
+			.replace(/[&<>"]/g, m => htmlmap[m])
 			.replace(urlRegExp, (...m) => {
-				let url = m[0];
+				let url = m[0].replace(/&(amp|lt|gt|quot);/g, (e, n) => ({ amp: '&', lt: '<', gt: '>', quot: '"' })[n]),
+					tail = '';
 				// Strip trailing unmatched closing brackets (e.g. URL wrapped in parentheses)
 				for (const [open, close] of [['(', ')'], ['[', ']'], ['<', '>']]) {
 					while (url.endsWith(close) && (url.split(open).length - 1) < (url.split(close).length - 1)) {
 						url = url.slice(0, -1);
+						tail = close + tail;
 					}
 				}
-				url = stripTracking(url);
-				return `<a href="${url}" target="_blank">${url}</a>`;
+				// stripTracking() may decode the real target out of the URL, and
+				// that can hold anything, so it is encoded, and only http(s) links
+				const clean = stripTracking(url);
+				url = encodeHtml(/^https?:\/\//i.test(clean) ? clean : url);
+				return `<a href="${url}" target="_blank">${url}</a>` + encodeHtml(tail);
 			})
 			.replace(email, '$1<a href="mailto:$2">$2</a>')
 			.replace(tel, '<a href="$1">$1</a>')
