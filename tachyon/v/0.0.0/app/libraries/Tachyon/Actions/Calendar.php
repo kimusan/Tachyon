@@ -254,6 +254,19 @@ trait Calendar
 		return $aResult;
 	}
 
+	private const FOREIGN_EVENT = 'This message is not from the organizer of the event with the same UID in your calendar, so that event was left as it is';
+
+	/**
+	 * Whether an invitation mail may change the stored event with its UID: only
+	 * the organizer of a stored invitation may (Invitation::MayChange()). An
+	 * unreadable stored event is not touched either.
+	 */
+	private function invitationMayChange(\Tachyon\Model\Account $oAccount,
+		\Tachyon\Providers\Calendar\Invitation $oInvitation, ?\Sabre\VObject\Component\VCalendar $oStored) : bool
+	{
+		return $oStored && $oInvitation->MayChange($oStored, \array_keys($this->invitationIdentities($oAccount)));
+	}
+
 	private function invitationFromParams() : \Tachyon\Providers\Calendar\Invitation
 	{
 		$oInvitation = \Tachyon\Providers\Calendar\Invitation::fromIcal((string) $this->GetActionParam('Ical', ''));
@@ -286,6 +299,7 @@ trait Calendar
 		$oProvider = $this->CalendarProvider($oAccount);
 		$aStored = null;
 		$bOutdated = false;
+		$bForeign = false;
 		if ($oProvider->IsActive() && \strlen($aInfo['Uid'])) {
 			try {
 				$aFound = $oProvider->FindEventByUid($aInfo['Uid']);
@@ -294,7 +308,8 @@ trait Calendar
 				\Tachyon\Util\Log::warning('Calendar', 'Invitation lookup failed: ' . $oException->getMessage());
 			}
 			$oStored = $aFound ? $aFound[1]->VCalendar() : null;
-			$oStoredInvitation = $oStored ? \Tachyon\Providers\Calendar\Invitation::fromVCalendar($oStored) : null;
+			$bForeign = $aFound && !$this->invitationMayChange($oAccount, $oInvitation, $oStored);
+			$oStoredInvitation = $oStored && !$bForeign ? \Tachyon\Providers\Calendar\Invitation::fromVCalendar($oStored) : null;
 			if ($oStoredInvitation) {
 				// For one date of a series, the answer on that date: declined,
 				// it was taken out of the series
@@ -316,8 +331,11 @@ trait Calendar
 			'Active' => $oProvider->IsActive(),
 			'Stored' => $aStored,
 			'Outdated' => $bOutdated,
+			// The calendar holds another event with this UID, which this message
+			// may not touch (invitationMayChange())
+			'Foreign' => $bForeign,
 			// Changed dates alone can only go into a series that is stored already
-			'CanStore' => $oInvitation->HasMaster() || null !== $aStored
+			'CanStore' => !$bForeign && ($oInvitation->HasMaster() || null !== $aStored)
 		);
 		return $aInfo;
 	}
@@ -340,6 +358,9 @@ trait Calendar
 			$sUid = $oInvitation->Describe(array($sEmail))['Uid'];
 			$aFound = $oProvider->FindEventByUid($sUid);
 			$oStored = $aFound ? $aFound[1]->VCalendar() : null;
+			if ($aFound && !$this->invitationMayChange($oAccount, $oInvitation, $oStored)) {
+				return static::FOREIGN_EVENT;
+			}
 
 			if ('DECLINED' === $sPartstat) {
 				if (!$aFound) {
@@ -539,6 +560,9 @@ trait Calendar
 		$aFound = $oProvider->IsActive() ? $oProvider->FindEventByUid($sUid) : null;
 		if ($aFound) {
 			$oStored = $aFound[1]->VCalendar();
+			if (!$this->invitationMayChange($oAccount, $oInvitation, $oStored)) {
+				throw new ClientException(\Tachyon\Notifications::CantSaveMessage, null, static::FOREIGN_EVENT);
+			}
 			$oRest = $oStored ? $oInvitation->WithoutDates($oStored) : null;
 			$sError = $oRest
 				? $this->saveInvitationCopy($oProvider, $aFound[0]->Uuid, $sUid, $oRest)

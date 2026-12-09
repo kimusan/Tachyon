@@ -100,6 +100,24 @@ class Invitation
 		return \strtolower(\Tachyon\Util\IDN::emailToAscii(\trim(\rawurldecode($sEmail))));
 	}
 
+	/**
+	 * Whether this message may change or remove $oStored, the event the
+	 * calendar holds with the same UID. Updates and cancellations come from the
+	 * organizer (RFC 5546 3.2), but anyone who knows a UID can send one, every
+	 * attendee for a start. So the stored event has to be an invitation from
+	 * someone else, and this message from the same organizer; an event the
+	 * user organises, or one without an organizer (their own), is left alone.
+	 */
+	public function MayChange(VCalendar $oStored, array $aUserEmails) : bool
+	{
+		$oStoredInvitation = static::fromVCalendar($oStored);
+		$oStoredOrganizer = $oStoredInvitation ? $oStoredInvitation->Organizer() : null;
+		$oOrganizer = $this->Organizer();
+		return $oStoredOrganizer && $oOrganizer
+			&& !$oStoredInvitation->IsOrganizer($aUserEmails)
+			&& \array_intersect(static::mailAddresses($oOrganizer), static::mailAddresses($oStoredOrganizer));
+	}
+
 	public function Organizer() : ?Property
 	{
 		$oVEvent = $this->Event();
