@@ -40,6 +40,16 @@ class ChangePasswordPoppassdDriver extends \MailSo\Net\NetClient
 			return false;
 		}
 
+		// One command per line: a line break in the login or a password would
+		// send commands of the user's choosing
+		try {
+			foreach ([$oAccount->IncLogin(), (string) $oPrevPassword, (string) $oNewPassword] as $sValue) {
+				\MailSo\Base\Utils::RefuseLineBreaks($sValue);
+			}
+		} catch (\InvalidArgumentException $oException) {
+			return false;
+		}
+
 		try
 		{
 			$oSettings = new ConnectSettings;
