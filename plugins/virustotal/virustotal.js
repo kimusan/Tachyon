@@ -232,35 +232,6 @@
 	});
 
 	let panelSlotRegistered = false;
-	let attachButtonsInjected = false;
-
-	const injectAttachmentButtons = () => {
-		if (attachButtonsInjected) {
-			return;
-		}
-		const template = document.getElementById('MailMessageView');
-		if (!template || !template.content) {
-			return;
-		}
-		attachButtonsInjected = true;
-		template.content.querySelectorAll('.attachmentItem').forEach(li => {
-			if (li.querySelector('.vt-attach-actions')) {
-				return;
-			}
-			const anchor = li.querySelector('.attachmentCalendar, .checkboxAttachment');
-			const wrap = Element.fromHTML(`<span class="vt-attach-actions" style="margin-left:0.5em"
-				data-bind="visible: download">
-				<span class="g-ui-link" data-bind="click: () => $parent.vtCheckAttachment($data), text: $parent.vtCheckLabel"></span>
-				<span class="g-ui-link" style="margin-left:0.4em"
-					data-bind="visible: $parent.vtAllowSubmit, click: () => $parent.vtSubmitAttachment($data), text: $parent.vtSubmitLabel"></span>
-			</span>`);
-			if (anchor) {
-				anchor.before(wrap);
-			} else {
-				li.append(wrap);
-			}
-		});
-	};
 
 	addEventListener('rl-view-model.create', e => {
 		const view = e.detail;
@@ -312,11 +283,10 @@
 			resetLinkStatuses(view);
 		});
 
-		injectAttachmentButtons();
-
 		if (!panelSlotRegistered) {
 			panelSlotRegistered = true;
 			rl.addToSlot('messageView.beforeBody', 'VirusTotalPanel', v => v);
+			rl.addToSlot('messageView.attachment', 'VirusTotalAttachment', v => v);
 		}
 	});
 

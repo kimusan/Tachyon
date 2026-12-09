@@ -1,0 +1,5 @@
+<span class="vt-attach-actions" style="margin-left:0.5em" data-bind="visible: attachment.download">
+	<span class="g-ui-link" data-bind="click: () => model.vtCheckAttachment(attachment), text: model.vtCheckLabel"></span>
+	<span class="g-ui-link" style="margin-left:0.4em"
+		data-bind="visible: model.vtAllowSubmit, click: () => model.vtSubmitAttachment(attachment), text: model.vtSubmitLabel"></span>
+</span>

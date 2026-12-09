@@ -21,9 +21,9 @@ class VirustotalPlugin extends \Tachyon\Plugins\AbstractPlugin
 		NAME     = 'VirusTotal',
 		AUTHOR   = 'master3395',
 		URL      = 'https://github.com/Control-Panel-Network/CPN-Plugins',
-		VERSION  = '1.0.1',
-		RELEASE  = '2026-12-01',
-		REQUIRED = '4.7.0',
+		VERSION  = '1.0.2',
+		RELEASE  = '2026-12-09',
+		REQUIRED = '4.8.1',
 		CATEGORY = 'Security',
 		LICENSE  = 'AGPL-3.0',
 		DESCRIPTION = 'Check attachments and links on VirusTotal. Works without an API key via GUI links; optional free public API key for inline results.';
@@ -41,6 +41,7 @@ class VirustotalPlugin extends \Tachyon\Plugins\AbstractPlugin
 		$this->UseLangs(true);
 		$this->addJs('virustotal.js');
 		$this->addTemplate('templates/VirusTotalPanel.html');
+		$this->addTemplate('templates/VirusTotalAttachment.html');
 		$this->addJsonHook('VirusTotalFile', 'DoVirusTotalFile');
 		$this->addJsonHook('VirusTotalUrl', 'DoVirusTotalUrl');
 		$this->addJsonHook('VirusTotalSubmit', 'DoVirusTotalSubmit');
