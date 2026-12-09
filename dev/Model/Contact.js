@@ -4,6 +4,11 @@ import { addObservablesTo, addComputablesTo } from 'External/ko';
 import { JCard } from 'DAV/JCard';
 //import { VCardProperty } from 'DAV/VCardProperty';
 
+// Only photos carried in the vCard are shown. A URL there (imported, or synced
+// from someone else's address book) would load from wherever it points when
+// the contact is opened, without the consent remote content in mail needs.
+const inlinePhoto = value => /^data:image\//i.test(value || '') ? value : '';
+
 const nProps = [
 	'surName',
 	'givenName',
@@ -125,6 +130,8 @@ export class ContactModel extends AbstractModel {
 		this.categories = ko.observableArray();
 
 		addComputablesTo(this, {
+			photoSrc: () => inlinePhoto(this.photo()),
+
 			fullName: () => [this.namePrefix(), this.givenName(), this.middleName(), this.surName()].join(' ').trim(),
 
 			display: () => {
