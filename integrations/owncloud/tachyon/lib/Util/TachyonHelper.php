@@ -105,14 +105,16 @@ class TachyonHelper
 		try {
 			$oActions = \Tachyon\Api::Actions();
 			$oConfig = \Tachyon\Api::Config();
+			$user = \OC::$server->getUserSession()->getUser();
+			$user && static::bindSessionToUser($oActions, $user->getUID());
 			if (isset($_GET[$oConfig->Get('security', 'admin_panel_key', 'admin')])) {
 				if ($oConfig->Get('security', 'allow_admin_panel', true)
-				 && \OC_User::isAdminUser(\OC::$server->getUserSession()->getUser()->getUID())
+				 && $user && \OC_User::isAdminUser($user->getUID())
 				 && !$oActions->IsAdminLoggined(false)
 				) {
 					$sRand = $oActions->newAdminSession();
 					$sToken = \Tachyon\Utils::EncodeKeyValuesQ(array('token', $sRand));
-					\Tachyon\Utils::SetCookie('smadmin', $sToken);
+					\Tachyon\Util\Cookies::set('smadmin', $sToken);
 				}
 			} else {
 				$doLogin = !$oActions->getMainAccountFromToken(false);
@@ -149,6 +151,24 @@ class TachyonHelper
 			\header_remove('Content-Security-Policy');
 			\Tachyon\Service::Handle();
 			exit;
+		}
+	}
+
+	/**
+	 * A Tachyon session, and its remember-me cookie, outlive the ownCloud
+	 * session they were made in. An ownCloud session that ran out, or a browser
+	 * closed without logging out, left them to whoever logged in to ownCloud
+	 * next on that browser, who then got the previous user's mailbox. A cookie
+	 * now records whose they are, and anyone else's are ended first, the admin
+	 * panel session included.
+	 */
+	private static function bindSessionToUser(\Tachyon\Actions $oActions, string $sUID) : void
+	{
+		$sMark = \hash_hmac('sha256', 'owncloud-uid:' . $sUID, APP_SALT);
+		if (!\hash_equals($sMark, (string) \Tachyon\Util\Cookies::get('smncuid'))) {
+			$oActions->DoLogout();
+			\Tachyon\Util\Cookies::clear('smadmin');
+			\Tachyon\Util\Cookies::set('smncuid', $sMark);
 		}
 	}
 
