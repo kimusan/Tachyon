@@ -496,6 +496,25 @@ abstract class Utils
 		return \preg_replace('#[|\\\\?*<":>+\\[\\]/&\\pC]#su', '-', $sFileName);
 	}
 
+	/**
+	 * A folder name for a login name, one per name. SecureFileName() turns
+	 * several characters into "-", so alice+tag@ and alice-tag@ shared one
+	 * folder of settings and identities (GHSA-m3v9-gh63-3jc8). Here each of
+	 * those characters, "#" itself and control characters become "#" and their
+	 * UTF-8 bytes in hex, and a name of only dots is encoded whole, so it
+	 * cannot step out of its folder.
+	 */
+	public static function EncodeFileName(string $sFileName) : string
+	{
+		$fHex = fn($m) => '#' . \bin2hex($m[0]);
+		if (\preg_match('/^\.+$/D', $sFileName)) {
+			return \str_repeat('#2e', \strlen($sFileName));
+		}
+		return \preg_replace_callback('#[|\\\\?*<":>+\\[\\]/&\\#\\pC]#su', $fHex, $sFileName)
+			// Not valid UTF-8: every byte outside ASCII as well
+			?? \preg_replace_callback('#[|\\\\?*<":>+\\[\\]/&\\#\\x00-\\x1F\\x7F-\\xFF]#s', $fHex, $sFileName);
+	}
+
 	public static function Trim(string $sValue) : string
 	{
 		return \trim(\preg_replace('/^[\x00-\x1F]+|[\x00-\x1F]+$/Du', '', \trim($sValue)));

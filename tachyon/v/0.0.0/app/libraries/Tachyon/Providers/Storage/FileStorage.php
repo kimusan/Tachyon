@@ -133,12 +133,18 @@ class FileStorage implements \Tachyon\Providers\Storage\IStorage
 					if (\is_dir("{$this->sDataPath}/cfg")) {
 						\Tachyon\Util\Upgrade::FileStorage($this->sDataPath);
 					}
-					$aEmail = \explode('@', $sEmail ?: 'nobody@unknown.tld');
-					$sDomain = \trim(1 < \count($aEmail) ? \array_pop($aEmail) : '');
-					$sFilePath = $this->sDataPath
-						.'/'.\MailSo\Base\Utils::SecureFileName($sDomain ?: 'unknown.tld')
-						.'/'.\MailSo\Base\Utils::SecureFileName(\implode('@', $aEmail) ?: '.unknown')
-						.'/'.($sSubFolder ? \MailSo\Base\Utils::SecureFileName($sSubFolder).'/' : '');
+					$sFilePath = $this->accountPath($sEmail) . '/';
+					if ($sSubFolder) {
+						$sLegacy = $sFilePath . \MailSo\Base\Utils::SecureFileName($sSubFolder) . '/';
+						$sFilePath .= \MailSo\Base\Utils::EncodeFileName($sSubFolder) . '/';
+						// An additional account's folder was named the old way
+						// too. It belongs to the same user, so a copy leaks
+						// nothing, and unlike a move it leaves the folder to a
+						// sibling account whose name mapped to it as well.
+						if ($sLegacy !== $sFilePath && !\is_dir($sFilePath) && \is_dir($sLegacy)) {
+							static::copyDir($sLegacy, $sFilePath);
+						}
+					}
 					break;
 				default:
 					throw new \Exception("Invalid storage type {$iStorageType}");
@@ -148,6 +154,62 @@ class FileStorage implements \Tachyon\Providers\Storage\IStorage
 		$bMkDir && !empty($sFilePath) && \MailSo\Base\Utils::mkdir($sFilePath);
 
 		return $sFilePath;
+	}
+
+	/**
+	 * The folder of an account, without the trailing slash. $bLegacy gives
+	 * the name SecureFileName() made, which several logins could share.
+	 */
+	private function accountPath(string $sEmail, bool $bLegacy = false) : string
+	{
+		$fName = $bLegacy
+			? [\MailSo\Base\Utils::class, 'SecureFileName']
+			: [\MailSo\Base\Utils::class, 'EncodeFileName'];
+		$aEmail = \explode('@', $sEmail ?: 'nobody@unknown.tld');
+		$sDomain = \trim(1 < \count($aEmail) ? \array_pop($aEmail) : '');
+		return $this->sDataPath
+			.'/'.$fName($sDomain ?: 'unknown.tld')
+			.'/'.$fName(\implode('@', $aEmail) ?: '.unknown');
+	}
+
+	/**
+	 * Folders used to be named with SecureFileName(), which turned + & : |
+	 * and more into "-", so alice+tag@ and alice-tag@ shared one
+	 * (GHSA-m3v9-gh63-3jc8). For a login whose folder name changed, the old
+	 * folder is moved to the new name, but only when $fOwns accepts the
+	 * .cryptkey in it: the folder may just as well be the other login's.
+	 * Without that proof the login starts with an empty folder.
+	 *
+	 * @param callable $fOwns function(string $sSealedCryptKey) : bool
+	 */
+	public function MigrateLegacyFolder(string $sEmail, callable $fOwns) : void
+	{
+		$sNew = $this->accountPath($sEmail);
+		$sOld = $this->accountPath($sEmail, true);
+		if ($sNew === $sOld || \is_dir($sNew) || !\is_dir($sOld)) {
+			return;
+		}
+		$sSealed = \is_file("{$sOld}/.cryptkey") ? (string) \file_get_contents("{$sOld}/.cryptkey") : '';
+		if (!\strlen($sSealed) || !$fOwns($sSealed)) {
+			\Tachyon\Util\Log::notice('FileStorage', "{$sOld} not moved for {$sEmail}: its .cryptkey does not prove it is this login's");
+			return;
+		}
+		\MailSo\Base\Utils::mkdir(\dirname($sNew));
+		// A parallel request may have moved it already
+		if (!@\rename($sOld, $sNew) && !\is_dir($sNew)) {
+			\Tachyon\Util\Log::warning('FileStorage', "could not move {$sOld} to {$sNew}");
+		}
+	}
+
+	private static function copyDir(string $sFrom, string $sTo) : void
+	{
+		\MailSo\Base\Utils::mkdir($sTo);
+		foreach (new \FilesystemIterator($sFrom, \FilesystemIterator::SKIP_DOTS) as $oItem) {
+			$sTarget = $sTo . '/' . $oItem->getFilename();
+			$oItem->isDir() && !$oItem->isLink()
+				? static::copyDir($oItem->getPathname(), $sTarget)
+				: \copy($oItem->getPathname(), $sTarget);
+		}
 	}
 
 	/**

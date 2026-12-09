@@ -74,6 +74,15 @@ class Storage extends \Tachyon\Providers\AbstractProvider
 		return $this->oDriver->GenerateFilePath($mAccount, $iStorageType, $bMkDir);
 	}
 
+	/**
+	 * See FileStorage::MigrateLegacyFolder(); other drivers have nothing to move
+	 */
+	public function MigrateLegacyFolder(string $sEmail, callable $fOwns) : void
+	{
+		\method_exists($this->oDriver, 'MigrateLegacyFolder')
+			&& $this->oDriver->MigrateLegacyFolder($sEmail, $fOwns);
+	}
+
 	public function IsActive() : bool
 	{
 		return true;

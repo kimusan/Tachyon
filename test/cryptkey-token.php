@@ -67,6 +67,7 @@ namespace {
 	{
 		public array $data = [];
 		public int $gets = 0;
+		public function MigrateLegacyFolder(string $sEmail, callable $fOwns) : void {}
 		public function Put($mAccount, int $iType, string $sKey, string $sValue) : bool { $this->data[$sKey] = $sValue; return true; }
 		public function Get($mAccount, int $iType, string $sKey, $mDefault = false) { ++$this->gets; return $this->data[$sKey] ?? $mDefault; }
 		public function GenerateFilePath($mAccount, int $iType) : string { return ''; }

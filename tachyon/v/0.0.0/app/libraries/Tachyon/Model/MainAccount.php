@@ -50,6 +50,9 @@ class MainAccount extends Account
 		bool $bThrowExceptionOnFalse = false): ?self
 	{
 		$oAccount = parent::NewInstanceFromTokenArray($oActions, $aAccountHash, $bThrowExceptionOnFalse);
+		// A session from before the folder names changed: move the folder
+		// before anything reads or writes the new one
+		$oAccount && $oAccount->migrateLegacyStorage();
 		$sKey = $aAccountHash['cryptkey'] ?? null;
 		if ($oAccount && \is_string($sKey) && 40 <= \strlen($sKey) && !(\strlen($sKey) % 2) && \ctype_xdigit($sKey)) {
 			$oAccount->sCryptKey = new SensitiveString(\hex2bin($sKey));
@@ -70,6 +73,25 @@ class MainAccount extends Account
 				: $this->ImapPass()
 		];
 		return \array_values(\array_filter(\array_map('strval', $aSecrets), 'strlen'));
+	}
+
+	/**
+	 * Moves this login's storage folder from its old name to its new one when
+	 * the .cryptkey in it opens with this login's secret, the one proof that
+	 * the folder is this login's and not another's that had the same old name
+	 * (GHSA-m3v9-gh63-3jc8, see FileStorage::MigrateLegacyFolder()).
+	 */
+	public function migrateLegacyStorage() : void
+	{
+		\Tachyon\Api::Actions()->StorageProvider()->MigrateLegacyFolder($this->Email(),
+			function (string $sSealed) : bool {
+				foreach ($this->cryptKeySecrets() as $sSecret) {
+					if (null !== static::unsealCryptKey($sSealed, $sSecret)) {
+						return true;
+					}
+				}
+				return false;
+			});
 	}
 
 	/**

@@ -191,6 +191,8 @@ trait UserAuth
 		), \LOG_NOTICE, 'LOGIN');
 
 		if ($bMainAccount) {
+			// The password is proven now, which is what the move checks with
+			$oAccount->migrateLegacyStorage();
 			// A new session for the new login, and the end of any earlier one,
 			// see Utils::RotateSessionToken()
 			Utils::RotateSessionToken($this->StorageProvider());
