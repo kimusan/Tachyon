@@ -556,6 +556,7 @@ model.
 | `messageView.beforeMessage` | top of the scrolling message, under the pinned subject line, above date and recipients |
 | `messageView.beforeBody` | between the message header and the body |
 | `messageView.afterMessage` | below the body |
+| `messageView.attachment` | in each attachment of the message, before its own controls; the template's data is `{ attachment, model }`, where `model` is what `factory` returned (or the view) |
 | `messageList.toolbar` | message list toolbar, after the More menu |
 | `messageList.menu` | the message list's More menu; template holds an `<li>` |
 | `folderList.footer` | under the folder list, beside its buttons |

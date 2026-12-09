@@ -317,6 +317,9 @@
 											<i class="icon-link" data-bind="visible: isLinked"></i>
 										</div>
 									</div>
+									<!-- ko foreach: $root.pluginSlot('messageView.attachment') -->
+									<!-- ko template: { name: template, data: { attachment: $parent, model: data } } --><!-- /ko -->
+									<!-- /ko -->
 									<div class="attachmentCalendar icon-calendar-arrow-down"
 										data-i18n="[title]CALENDAR/BUTTON_ADD_TO_CALENDAR"
 										data-bind="visible: $parent.capaCalendar && isCalendar() && download,
@@ -330,6 +333,9 @@
 							<ul class="attachmentListSimple" data-bind="foreach: listAttachments">
 								<li class="attachmentItem" data-bind="attr: { title: fileName }, css: {checked: checked}">
 									<span class="attachmentName" data-bind="text: fileName"></span>
+									<!-- ko foreach: $root.pluginSlot('messageView.attachment') -->
+									<!-- ko template: { name: template, data: { attachment: $parent, model: data } } --><!-- /ko -->
+									<!-- /ko -->
 									<i class="attachmentCalendar icon-calendar-arrow-down"
 										data-i18n="[title]CALENDAR/BUTTON_ADD_TO_CALENDAR"
 										data-bind="visible: $parent.capaCalendar && isCalendar() && download,

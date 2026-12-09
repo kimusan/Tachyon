@@ -19,6 +19,10 @@ import { i18n, translateTrigger } from 'Common/Translator';
  *                               subject line, above date and recipients
  *   messageView.beforeBody      between the header and the body
  *   messageView.afterMessage    below the body
+ *   messageView.attachment      in each attachment of the message, before its
+ *                               controls; the template's data is
+ *                               { attachment, model }, model being what the
+ *                               factory returned (or the view)
  *   messageList.toolbar         message list toolbar
  *   messageList.menu            the message list's "more" menu
  *   folderList.footer           under the folder list
