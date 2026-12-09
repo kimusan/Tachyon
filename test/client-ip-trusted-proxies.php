@@ -90,6 +90,8 @@ check(1 === $warnings(), 'no warning about X-Forwarded-For from an address not i
 $clientIp();
 check(1 === $warnings(), 'the warning is repeated on every request');
 touch(APP_PRIVATE_DATA.'x-forwarded-for-untrusted.warned', time() - 86401);
+// PHP caches the mtime it read in this process; a request is a new one
+clearstatcache();
 $clientIp();
 check(2 === $warnings(), 'no warning again the next day');
 $_SERVER = ['REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '198.51.100.7'];
