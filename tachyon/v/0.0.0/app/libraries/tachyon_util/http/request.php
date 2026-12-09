@@ -201,13 +201,6 @@ abstract class Request
 	}
 
 	/**
-	 * Ranges PHP's FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE let
-	 * through although they are not the public internet: RFC 6598 shared
-	 * space (CGNAT, Tailscale, some cloud metadata), IETF protocol
-	 * assignments, benchmarking, multicast, and deprecated IPv6 site-local
-	 * and multicast. Verified against PHP 8.4.
-	 */
-	/**
 	 * The IPv4 and IPv6 addresses of a host name.
 	 */
 	protected static function resolveHost(string $host) : array
@@ -224,6 +217,13 @@ abstract class Request
 		return $ips ?: (\gethostbynamel($host) ?: array());
 	}
 
+	/**
+	 * Ranges PHP's FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE let
+	 * through although they are not the public internet: RFC 6598 shared
+	 * space (CGNAT, Tailscale, some cloud metadata), IETF protocol
+	 * assignments, benchmarking, multicast, and deprecated IPv6 site-local
+	 * and multicast. Verified against PHP 8.4.
+	 */
 	private const NON_PUBLIC_RANGES = [
 		'100.64.0.0/10',
 		'192.0.0.0/24',
