@@ -39,7 +39,9 @@ class MainAccount extends Account
 			$aToken['cryptkey'] = \bin2hex((string) $this->CryptKey());
 		} catch (ClientException $e) {
 			// Locked, e.g. still sealed with a previous password: asked for
-			// (ResealCryptKey) when something needs it
+			// (ResealCryptKey) when something needs it. Set but empty, so
+			// getMainAccountFromToken() does not try again on every request.
+			$aToken['cryptkey'] = '';
 		}
 		return $aToken;
 	}

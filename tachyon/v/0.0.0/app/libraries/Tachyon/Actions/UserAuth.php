@@ -322,6 +322,13 @@ trait UserAuth
 						}
 						if ($sTokenValue) {
 							$this->oMainAuthAccount = $oMainAuthAccount;
+							// A session from before the login cookie carried the
+							// CryptKey: open it now, before anything reads data it
+							// encrypts. Opening it can replace the key and re-encrypt
+							// that data, and a reader holding the copy from before
+							// found it unreadable: the first account switch after the
+							// update to 4.8.1 asked for the password again (#246).
+							\array_key_exists('cryptkey', $aData) || $this->SetAuthToken($oMainAuthAccount);
 						} else {
 							Utils::ClearSession($this->StorageProvider(), $oMainAuthAccount, $sToken);
 							\Tachyon\Util\Log::notice('TOKENS', 'SESSION_TOKEN value invalid: ' . \get_debug_type($sTokenValue));

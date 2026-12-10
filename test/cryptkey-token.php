@@ -112,9 +112,12 @@ namespace {
 		check($sKey === (string) $o->CryptKey(), 'malformed cryptkey in the cookie used: '.json_encode($mBad));
 	}
 
-	// Locked (sealed with another password): no key in the cookie, no error
+	// Locked (sealed with another password): an empty key in the cookie, no
+	// error; set, so getMainAccountFromToken() does not try on every request
 	$aLocked = $Main::NewInstanceFromTokenArray($actions, ['pass' => 'changed'] + $token)->tokenArray();
-	check(!isset($aLocked['cryptkey']) && 'changed' === $aLocked['pass'], 'locked CryptKey broke the login cookie');
+	check('' === ($aLocked['cryptkey'] ?? null) && 'changed' === $aLocked['pass'], 'locked CryptKey broke the login cookie');
+	$oLocked = $Main::NewInstanceFromTokenArray($actions, $aLocked);
+	check(null === (fn() => $this->sCryptKey)->call($oLocked), 'empty cryptkey in the cookie taken for a key');
 
 	// A seal with the previous (OWASP minimum) cost is renewed at the login
 	eval('class CheapMainAccount extends \Tachyon\Model\MainAccount { const CRYPTKEY_OPSLIMIT = 2, CRYPTKEY_MEMLIMIT = 19 * 1024 * 1024; }');
