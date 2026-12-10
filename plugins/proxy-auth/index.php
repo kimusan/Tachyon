@@ -6,8 +6,8 @@ class ProxyAuthPlugin extends \Tachyon\Plugins\AbstractPlugin
 		NAME     = 'Proxy Auth',
 		AUTHOR   = 'Philipp',
 		URL      = 'https://www.mundhenk.org/',
-		VERSION  = '0.5',
-		RELEASE  = '2024-09-20',
+		VERSION  = '0.6',
+		RELEASE  = '2026-12-09',
 		REQUIRED = '2.36.1',
 		CATEGORY = 'Login',
 		LICENSE  = 'MIT',
@@ -19,26 +19,6 @@ class ProxyAuthPlugin extends \Tachyon\Plugins\AbstractPlugin
 		$this->addPartHook('ProxyAuth', 'ServiceProxyAuth');
 		$this->addPartHook('UserHeaderSet', 'ServiceUserHeaderSet');
 		$this->addHook('login.credentials', 'MapEmailAddress');
-	}
-
-	/* by https://gist.github.com/tott/7684443 */
-	/**
- 	 * Check if a given ip is in a network
- 	 * @param  string $ip    IP to check in IPV4 format eg. 127.0.0.1
- 	 * @param  string $range IP/CIDR netmask eg. 127.0.0.0/24, also 127.0.0.1 is accepted and /32 assumed
- 	 * @return boolean true if the ip is in this range / false if not.
- 	 */
-	private function ip_in_range( $ip, $range ) {
-		if ( strpos( $range, '/' ) == false ) {
-			$range .= '/32';
-		}
-		// $range is in IP/CIDR format eg 127.0.0.1/24
-		list( $range, $netmask ) = explode( '/', $range, 2 );
-		$range_decimal = ip2long( $range );
-		$ip_decimal = ip2long( $ip );
-		$wildcard_decimal = pow( 2, ( 32 - $netmask ) ) - 1;
-		$netmask_decimal = ~ $wildcard_decimal;
-		return ( ( $ip_decimal & $netmask_decimal ) == ( $range_decimal & $netmask_decimal ) );
 	}
 
 	public function MapEmailAddress(string &$sEmail, string &$sImapUser, string &$sPassword, string &$sSmtpUser)
@@ -74,48 +54,12 @@ class ProxyAuthPlugin extends \Tachyon\Plugins\AbstractPlugin
 
 		$sMasterUser = \trim($this->Config()->getDecrypted('plugin', 'master_user', ''));
 		$sMasterSeparator = \trim($this->Config()->getDecrypted('plugin', 'master_separator', ''));
-		$sHeaderName = \trim($this->Config()->getDecrypted('plugin', 'header_name', ''));
 
-		$sRemoteUser = $this->Manager()->Actions()->Http()->GetHeader($sHeaderName);
+		$sRemoteUser = $this->proxyUser();
 		$sMsg = "Remote User: " . $sRemoteUser;
 		$oLogger->Write($sMsg, $sLevel, $sPrefix);
 
-		$sProxyIP = $this->Config()->getDecrypted('plugin', 'proxy_ip', '');
-		$sMsg = "ProxyIP: " . $sProxyIP;
-		$oLogger->Write($sMsg, $sLevel, $sPrefix);
-
-		$sProxyCheck = $this->Config()->getDecrypted('plugin', 'proxy_check', '');
-		$sClientIPs = $this->Manager()->Actions()->Http()->GetClientIP(true);
-
-		/* make sure that remote user is only set by authorized proxy to avoid security risks */
-		if ($sProxyCheck) {
-			$sProxyRequest = false;
-			$sMsg = "checking client IPs: " . $sClientIPs;
-			$oLogger->Write($sMsg, $sLevel, $sPrefix);
-
-			$sClientIPs = explode(", ", $sClientIPs);
-			if (is_array($sClientIPs)) {
-				foreach ($sClientIPs as &$sIP) {
-					$sMsg = "checking client IP: " . $sIP;
-					$oLogger->Write($sMsg, $sLevel, $sPrefix);
-
-					if ($this->ip_in_range($sIP, $sProxyIP)) {
-						$sProxyRequest = true;
-					}
-				}
-			} else {
-				$sMsg = "checking client IP: " . $sClientIPs;
-				$oLogger->Write($sMsg, $sLevel, $sPrefix);
-
-				if ($this->ip_in_range($sClientIPs, $sProxyIP)) {
-					$sProxyRequest = true;
-				}
-			}
-		} else {
-			$sProxyRequest = true;
-		}
-
-		if ($sProxyRequest) {
+		if (\strlen($sRemoteUser)) {
 			/* create master user login from remote user header and settings */
 			$sEmail = $sRemoteUser . $sMasterSeparator . $sMasterUser;
 			$sPassword =  new \Tachyon\Util\SensitiveString(\trim($this->Config()->getDecrypted('plugin', 'master_password', '')));
@@ -147,18 +91,44 @@ class ProxyAuthPlugin extends \Tachyon\Plugins\AbstractPlugin
 		$sLevel = LOG_DEBUG;
 		$sPrefix = "ProxyAuth";
 
-		$sHeaderName = \trim($this->Config()->getDecrypted('plugin', 'header_name', ''));
-
-		$sRemoteUser = $this->Manager()->Actions()->Http()->GetHeader($sHeaderName);
+		$sRemoteUser = $this->proxyUser();
 		$sMsg = "Remote User: " . $sRemoteUser;
 		$oLogger->Write($sMsg, $sLevel, $sPrefix);
 
-		if (strlen($sRemoteUser) > 0) {
+		if (\strlen($sRemoteUser)) {
 			\MailSo\Base\Http::StatusHeader('200');
 		} else {
 			\MailSo\Base\Http::StatusHeader('401');
 		}
 		return true;
+	}
+
+	/**
+	 * The user name the authenticating proxy put in the header, or '' when the
+	 * request may not log in that way. With check_proxy on (the default) the
+	 * request has to come from a proxy_ip address. That is the connecting
+	 * address, REMOTE_ADDR: X-Forwarded-For and Client-IP are whatever the
+	 * client wrote in them.
+	 */
+	private function proxyUser() : string
+	{
+		$oConfig = $this->Config();
+		$sHeaderName = \trim((string) $oConfig->getDecrypted('plugin', 'header_name', '')) ?: 'Remote-User';
+		$sUser = \trim(\MailSo\Base\Http::GetHeader($sHeaderName));
+		if (!\strlen($sUser)) {
+			return '';
+		}
+		if ((bool) $oConfig->Get('plugin', 'check_proxy', true)) {
+			// An IPv4 proxy on a dual-stack socket shows up as ::ffff:a.b.c.d
+			$sRemoteAddr = \preg_replace('/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i', '$1',
+				(string) \MailSo\Base\Http::GetServer('REMOTE_ADDR', ''));
+			$sProxyIps = (string) $oConfig->getDecrypted('plugin', 'proxy_ip', '');
+			if (!\MailSo\Base\Http::IpInList($sRemoteAddr, $sProxyIps)) {
+				\error_log("Tachyon proxy-auth: refused the {$sHeaderName} header from {$sRemoteAddr}, not in proxy_ip");
+				return '';
+			}
+		}
+		return $sUser;
 	}
 
 	protected function configMapping() : array
@@ -191,13 +161,12 @@ class ProxyAuthPlugin extends \Tachyon\Plugins\AbstractPlugin
 			\Tachyon\Plugins\Property::NewInstance('check_proxy')
 				->SetLabel('Check Proxy')
 				->SetType(\Tachyon\Enumerations\PluginPropertyType::BOOL)
-				->SetDescription('Activates check if proxy is connecting')
-				->SetDefaultValue(true)
-				->SetEncrypted(),
+				->SetDescription('Accept the user header only from the Proxy IPNet addresses. Turn this off only when nothing but the proxy can reach Tachyon')
+				->SetDefaultValue(true),
 			\Tachyon\Plugins\Property::NewInstance('proxy_ip')
 				->SetLabel('Proxy IPNet')
 				->SetType(\Tachyon\Enumerations\PluginPropertyType::STRING_TEXT)
-				->SetDescription('IP or Subnet of proxy, auth header will only be accepted from this address')
+				->SetDescription('Addresses or CIDR ranges (IPv4 or IPv6) of the proxy, separated by spaces or commas: the address connecting to Tachyon, not X-Forwarded-For')
 				->SetDefaultValue('10.1.0.0/24')
 				->SetEncrypted(),
 			\Tachyon\Plugins\Property::NewInstance('auto_login')

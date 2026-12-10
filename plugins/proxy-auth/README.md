@@ -19,8 +19,8 @@ The following steps are require in SnappyMail:
    - Master User is dependent on Dovecot config (see below)
    - Master User Password is dependent on Dovecot config (see below)
    - Header Name is dependent on authentication solution. This is the header containing the name of currently logged in user. In case of Authelia, this is "Remote-User".
-   - Check Proxy: Since this plugin partially bypasses authentication, it is important to only allow this access from well-defined hosts. It is highly recommended to activate this option!
-   - When checking for reverse proxy, it is required to set the IP filter to either an IP address or a subnet.
+   - Check Proxy: Since this plugin partially bypasses authentication, it is important to only allow this access from well-defined hosts. It is highly recommended to activate this option! (On by default. Before version 0.6 the check never ran, whatever was set here.)
+   - Proxy IPNet: the addresses or CIDR ranges (IPv4 or IPv6, separated by spaces or commas) the proxy connects to Tachyon from. The check compares the connecting address, not X-Forwarded-For, which any client can send. Requests with the user header from other addresses are refused and logged in PHP's error log.
    - Automatic Login: Automatically logs in the user of user header is present (see below)
 
 This concludes the setup of SnappyMail.
