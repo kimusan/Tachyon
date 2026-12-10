@@ -88,6 +88,13 @@ class ChangePasswordCPanelDriver
 			$oJSONApi->set_port($iPort);
 			$oJSONApi->set_protocol($this->oConfig->Get('plugin', 'cpanel_ssl', false) ? 'https' : 'http');
 			$oJSONApi->set_debug(false);
+			// [ssl] decides, as for mail: verify_certificate, cafile or capath
+			$oConfig = \Tachyon\Api::Config();
+			$oJSONApi->set_tls_verification(
+				!!$oConfig->Get('ssl', 'verify_certificate', true),
+				\trim((string) $oConfig->Get('ssl', 'cafile', ''))
+					?: \trim((string) $oConfig->Get('ssl', 'capath', ''))
+			);
 //			$oJSONApi->set_http_client('fopen');
 //			$oJSONApi->set_http_client('curl');
 			$oJSONApi->password_auth($sUser, $sPassword);

@@ -65,9 +65,9 @@ class Socket extends \Tachyon\Util\HTTP\Request
 		}
 		if ('https' === $parts['scheme']) {
 			$sTransport = 'ssl://';
-			\stream_context_set_option($context, 'ssl', 'verify_peer_name', true);
 			if ($this->verify_peer || $this->ca_bundle) {
 				\stream_context_set_option($context, 'ssl', 'verify_peer', true);
+				\stream_context_set_option($context, 'ssl', 'verify_peer_name', true);
 				if ($this->ca_bundle) {
 					if (\is_dir($this->ca_bundle) || (\is_link($this->ca_bundle) && \is_dir(\readlink($this->ca_bundle)))) {
 						\stream_context_set_option($context, 'ssl', 'capath', $this->ca_bundle);
@@ -76,7 +76,8 @@ class Socket extends \Tachyon\Util\HTTP\Request
 					}
 				}
 			} else {
-				\stream_context_set_option($context, 'ssl', 'allow_self_signed', true);
+				\stream_context_set_option($context, 'ssl', 'verify_peer', false);
+				\stream_context_set_option($context, 'ssl', 'verify_peer_name', false);
 			}
 		} else {
 			$sTransport = 'tcp://';
