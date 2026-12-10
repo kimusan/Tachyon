@@ -277,7 +277,8 @@ export class MessageModel extends AbstractModel {
 	 * @returns {Array}
 	 */
 	authResults() {
-		const results = [['SPF', this.spf], ['DKIM', this.dkim], ['DMARC', this.dmarc]];
+		// The order of the message view (#245)
+		const results = [['DKIM', this.dkim], ['DMARC', this.dmarc], ['SPF', this.spf]];
 		return results.some(([, data]) => data.length)
 			? results.map(([name, data]) => {
 				const status = data[0]?.[0] || 'none';

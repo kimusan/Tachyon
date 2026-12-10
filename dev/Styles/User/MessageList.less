@@ -297,10 +297,17 @@ html:not(.sm-msgView-side):not(.rl-mobile) .messageListPlace[data-preview-lines]
 	// Both keep their width on rows with nothing to show, so the subjects
 	// still line up in one column
 	.authParent {
+		// Centred like the spam dot, on the sender line (#245)
+		align-self: center;
 		font-size: 80%;
+		line-height: 1;
 		margin: 0 .4em 0 .2em;
 		min-width: 3.6em;
 		white-space: nowrap;
+		// The ban icon looked cramped next to the others
+		i + i {
+			margin-inline-start: .15em;
+		}
 	}
 
 	.spamParent {
