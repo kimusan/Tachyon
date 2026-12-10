@@ -6,8 +6,8 @@ class BackupPlugin extends \Tachyon\Plugins\AbstractPlugin
 		NAME     = 'Backup',
 		AUTHOR   = 'Tachyon',
 		URL      = 'https://github.com/kimusan/Tachyon',
-		VERSION  = '1.4',
-		RELEASE  = '2026-10-09',
+		VERSION  = '1.5',
+		RELEASE  = '2026-12-10',
 		REQUIRED = '2.30.0',
 		CATEGORY = 'General',
 		LICENSE  = 'MIT',
@@ -26,6 +26,15 @@ class BackupPlugin extends \Tachyon\Plugins\AbstractPlugin
 	 */
 	private const RESTORE_DIRS = ['configs/', 'domains/', 'plugins/', 'storage/'];
 	private const RESTORE_FILES = ['AddressBook.sqlite'];
+
+	/**
+	 * In a backup, but never restored: plugins/ is code the application runs.
+	 * Restoring it would let anyone with the admin password run any PHP on the
+	 * server, where otherwise plugin code only comes from the repository.
+	 * Plugin settings are in configs/, so reinstalling the plugins from
+	 * Extensions brings them back as they were.
+	 */
+	private const SKIP_DIRS = ['plugins/'];
 
 	public function JsonAdminRestoreData()
 	{
@@ -87,6 +96,11 @@ class BackupPlugin extends \Tachyon\Plugins\AbstractPlugin
 			}
 			if (\str_ends_with($sPath, '/')) {
 				continue;
+			}
+			foreach (self::SKIP_DIRS as $sDir) {
+				if (\str_starts_with($sPath, $sDir)) {
+					continue 2;
+				}
 			}
 			$bAllowed = \in_array($sPath, self::RESTORE_FILES, true);
 			foreach (self::RESTORE_DIRS as $sDir) {
