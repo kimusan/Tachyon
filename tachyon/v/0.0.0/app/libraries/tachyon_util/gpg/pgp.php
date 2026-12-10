@@ -228,6 +228,7 @@ class PGP extends Base implements \Tachyon\Util\PGP\PGPInterface
 	{
 //		\Tachyon\Util\Log::debug('GnuPG', "export({$fingerprint}, {$passphrase})");
 		$private = null !== $passphrase;
+		static::checkKeyId($fingerprint);
 		$keys = $this->keyInfo($fingerprint, $private);
 		if (!$keys) {
 			throw new \Exception(($private ? 'Private' : 'Public') . ' key not found: ' . $fingerprint);
@@ -238,6 +239,7 @@ class PGP extends Base implements \Tachyon\Util\PGP\PGPInterface
 		$result = $this->exec([
 			$private ? '--export-secret-keys' : '--export',
 			'--armor',
+			'--',
 			\escapeshellarg($keys[0]['subkeys'][0]['fingerprint']),
 		]);
 		return $result ? $result['output'] : false;
@@ -294,6 +296,7 @@ class PGP extends Base implements \Tachyon\Util\PGP\PGPInterface
 		 */
 		$result = $this->exec(\array_merge($arguments, [
 			'--quick-gen-key',
+			'--',
 			\escapeshellarg($settings->uid()),
 			$settings->algo(),
 			$settings->usage
@@ -314,7 +317,8 @@ class PGP extends Base implements \Tachyon\Util\PGP\PGPInterface
 		}
 
 		$arguments[] = '--quick-add-key';
-		$arguments[] = $fingerprint;
+		$arguments[] = '--';
+		$arguments[] = \escapeshellarg($fingerprint);
 
 		foreach ($settings->subkeys as $i => $key) {
 			$algo = 'default';
@@ -400,6 +404,7 @@ class PGP extends Base implements \Tachyon\Util\PGP\PGPInterface
 
 	public function deleteKey(string $keyId, bool $private) : bool
 	{
+		static::checkKeyId($keyId);
 		$key = $this->keyInfo($keyId, $private);
 		if (!$key) {
 			throw new \Exception(($private ? 'Private' : 'Public') . ' key not found: ' . $keyId);
@@ -412,6 +417,7 @@ class PGP extends Base implements \Tachyon\Util\PGP\PGPInterface
 			'--batch',
 			'--yes',
 			$private ? '--delete-secret-key' : '--delete-key',
+			'--',
 			\escapeshellarg($key[0]['subkeys'][0]['fingerprint'])
 		]);
 
@@ -420,6 +426,16 @@ class PGP extends Base implements \Tachyon\Util\PGP\PGPInterface
 
 //		print_r($result);
 		return !!$result;
+	}
+
+	/**
+	 * Key IDs and fingerprints come from the browser: only hex is one
+	 */
+	protected static function checkKeyId(string $keyId) : void
+	{
+		if (!\preg_match('/^(0x)?[0-9A-F]{8,40}$/iD', $keyId)) {
+			throw new \InvalidArgumentException('Invalid key ID');
+		}
 	}
 
 	/**
@@ -438,6 +454,8 @@ class PGP extends Base implements \Tachyon\Util\PGP\PGPInterface
 		];
 		if ($pattern) {
 			$arguments[] = '--utf8-strings';
+			// gpg reads options anywhere on the command line until "--"
+			$arguments[] = '--';
 			$arguments[] = \escapeshellarg($pattern);
 		}
 

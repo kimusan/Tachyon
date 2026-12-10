@@ -11,6 +11,10 @@ class Backup
 {
 	public static function PGPKey(string $key, string $keyId = '', $doDelete = false) : bool
 	{
+		// The key ID comes from the browser and becomes part of a file name
+		if (\strlen($keyId) && !\preg_match('/^[0-9A-F]{8,40}$/iD', $keyId)) {
+			return false;
+		}
 		$oActions = \Tachyon\Api::Actions();
 		$oAccount = $oActions->getMainAccountFromToken();
 		if ($oAccount) {
