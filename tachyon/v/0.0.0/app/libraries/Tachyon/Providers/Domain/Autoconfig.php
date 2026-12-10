@@ -7,21 +7,119 @@ namespace Tachyon\Providers\Domain;
 
 abstract class Autoconfig
 {
-	public static function discover(string $emailaddress) : ?array
+	// Set while discover() runs with $bPublicOnly, see fetch()
+	private static bool $bPublicOnly = false;
+
+	/**
+	 * With $bPublicOnly, for addresses anyone can type on the login form rather
+	 * than an admin, the lookups go to public addresses only, and the mail
+	 * servers found have to be on public addresses too (publicServers()).
+	 */
+	public static function discover(string $emailaddress, bool $bPublicOnly = false) : ?array
 	{
 //		$emailaddress = \Tachyon\Util\IDN::emailToAscii($emailaddress);
 		$domain = \MailSo\Base\Utils::getEmailAddressDomain($emailaddress);
 //		$domain = \Tachyon\Util\IDN::toAscii($domain);
-		$domain = \strtolower(\idn_to_ascii($domain));
-		return
-			// First try autoconfig
-			static::resolve($domain, $emailaddress)
-			// Else try MX, but it is mostly useless
-//			?: static::mx($domain, $emailaddress)
-			// Else try Microsoft autodiscover
-			?: static::autodiscover($domain)
-			// Else try DNS SRV
-			?: static::srv($domain);
+		$domain = \strtolower((string) \idn_to_ascii($domain));
+		if (!\strlen($domain)) {
+			return null;
+		}
+		static::$bPublicOnly = $bPublicOnly;
+		try {
+			$result =
+				// First try autoconfig
+				static::resolve($domain, $emailaddress)
+				// Else try MX, but it is mostly useless
+//				?: static::mx($domain, $emailaddress)
+				// Else try Microsoft autodiscover
+				?: static::autodiscover($domain)
+				// Else try DNS SRV
+				?: static::srv($domain);
+		} finally {
+			static::$bPublicOnly = false;
+		}
+		if ($result && $bPublicOnly && !static::publicServers($result)) {
+			\Tachyon\Util\Log::warning('Autoconfig', "{$domain}: the mail servers found are not all on public addresses, ignored");
+			return null;
+		}
+		return $result;
+	}
+
+	/**
+	 * Whether every IMAP and SMTP server in a discover() result is a host name
+	 * or address with a valid port, and resolves to public addresses only.
+	 * Mail servers on the server's own network would otherwise get Tachyon's
+	 * connections and protocol lines for each login to the domain.
+	 */
+	public static function publicServers(array $result) : bool
+	{
+		$servers = \array_merge(
+			\array_values((array) ($result['incomingServer'] ?? [])),
+			\array_values((array) ($result['outgoingServer'] ?? []))
+		);
+		foreach ($servers as $server) {
+			$host = $server['hostname'] ?? null;
+			$port = $server['port'] ?? null;
+			if (!\is_string($host) || !(\is_int($port) || (\is_string($port) && \ctype_digit($port)))
+			 || 1 > (int) $port || 65535 < (int) $port
+			) {
+				return false;
+			}
+			$ip = \filter_var($host, FILTER_VALIDATE_IP);
+			if (!$ip && !\filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)) {
+				return false;
+			}
+			$uri = 'https://' . ($ip && \str_contains($host, ':') ? "[{$host}]" : $host) . '/';
+			if (null === \Tachyon\Util\HTTP\Request::PublicAddresses($uri)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * The body of a 200 answer, or null. Certificates are checked, and
+	 * redirects followed only on the same host (a few, for http to https or
+	 * a moved path). With $bPublicOnly, only public addresses are contacted,
+	 * pinned to the ones checked, and only over https: what is found is saved
+	 * for every user of the domain, so it must not come from whoever is on the
+	 * network path.
+	 */
+	private static function fetch(string $url, ?string $body = null) : ?string
+	{
+		if (static::$bPublicOnly && !\str_starts_with($url, 'https://')) {
+			return null;
+		}
+		try {
+			$oHTTP = \Tachyon\Util\HTTP\Request::factory();
+			$oHTTP->timeout = 5;
+			$oHTTP->max_redirects = 0;
+			$oHTTP->max_response_kb = 256;
+			$oHTTP->verify_peer = true;
+			$oHTTP->block_private_ips = static::$bPublicOnly;
+			$host = \strtolower((string) \parse_url($url, PHP_URL_HOST));
+			for ($i = 0; $i < 4; ++$i) {
+				$oResponse = null === $body
+					? $oHTTP->doRequest('GET', $url)
+					: $oHTTP->doRequest('POST', $url, $body, ['Content-Type: application/xml']);
+				if (!$oResponse) {
+					return null;
+				}
+				$status = (int) $oResponse->status;
+				if (200 === $status) {
+					return (string) $oResponse->body;
+				}
+				$location = \in_array($status, [301, 302, 303, 307, 308]) ? $oResponse->getRedirectLocation() : '';
+				if (!$location || \strtolower((string) \parse_url($location, PHP_URL_HOST)) !== $host
+				 || (static::$bPublicOnly && !\str_starts_with($location, 'https://'))
+				) {
+					return null;
+				}
+				$url = $location;
+			}
+		} catch (\Throwable $e) {
+		}
+		return null;
 	}
 
 	private static function resolve(string $domain, string $emailaddress) : ?array
@@ -35,7 +133,7 @@ abstract class Autoconfig
 			// Central database https://www.ietf.org/archive/id/draft-bucksch-autoconfig-02.html#section-4.2
 			"https://autoconfig.thunderbird.net/v1.1/{$domain}"
 		] as $url) {
-			$data = \file_get_contents($url);
+			$data = static::fetch($url);
 			if ($data && \str_contains($data, '<clientConfig')) {
 				$data = \json_decode(
 					\json_encode(
@@ -196,19 +294,15 @@ abstract class Autoconfig
 	private static function autodiscover_resolve(string $host, string $domain) : ?array
 	{
 		$email = "autodiscover@{$domain}";
-		$context = \stream_context_create(['http' => [
-			'method'  => 'POST',
-			'header'  => 'Content-Type: application/xml',
-			'content' => '<?xml version="1.0" encoding="utf-8" ?>
+		$request = '<?xml version="1.0" encoding="utf-8" ?>
 		<Autodiscover xmlns="http://schemas.microsoft.com/exchange/autodiscover/outlook/requestschema/2006">
 			<Request>
 				<AcceptableResponseSchema>http://schemas.microsoft.com/exchange/autodiscover/outlook/responseschema/2006a</AcceptableResponseSchema>
 				<EMailAddress>'.$email.'</EMailAddress>
 			</Request>
-		</Autodiscover>'
-		]]);
+		</Autodiscover>';
 		$url = "{$host}/autodiscover/autodiscover.xml";
-		$xml = \file_get_contents($url, false, $context);
+		$xml = static::fetch($url, $request);
 		if ($xml) {
 			$data = \json_decode(
 				\json_encode(
