@@ -1,3 +1,54 @@
+## 4.8.1 - 2026-12-10
+
+Update now. The version number says "small patch", the Security section disagrees by about fifteen items, and one of them is critical: Tachyon downloaded plugins and core updates without checking who it was talking to, so anyone sitting between your server and GitHub could hand it a plugin of their own, and on Nextcloud it would install that without anyone clicking anything. Downloads now check the certificate and the release signature. Meanwhile @Alphix went through the code with a torch and a checklist, and the key that guards your stored passwords is now sealed with Argon2id instead of a single, rather lonely round of SHA-1.
+
+Not all of it is armour plating. The new phishing-guard plugin squints at senders whose domain is one letter off yours, the message list can show the sender's address, SPF/DKIM/DMARC and the spam score before you open anything, replies can come from the alias a mail was sent to, and VirusTotal moves in as a plugin.
+
+### Before you update
+- **Internal CardDAV and CalDAV servers have to be listed.** Sync now reaches public hosts only. If yours runs on localhost, the LAN or a Docker network, add it to `security.dav_allowed_hosts` (names, addresses or CIDR ranges), unless dav-autoconfig already points there
+- **Reverse proxies off loopback have to be listed** in `labs.http_trusted_proxies` for `http_client_ip_check_proxy`, set-remote-addr and add-x-originating-ip-header to read X-Forwarded-For. Otherwise every client is logged with the proxy's address, and fail2ban bans the proxy. Tachyon logs a warning once a day when it sees X-Forwarded-For from an address not on the list
+- Admin panel sessions now end after 30 minutes idle and 12 hours in all (`security.admin_session_idle`, `security.admin_session_lifetime`), and every admin has to log in again after the update
+- OAuth2 users (login-gmail, login-o365, login-oauth2) logged in from several browsers may have to log in again on all but one, when their stored key is replaced
+- A user whose login has `+ & : | ? * < > " [ ] / \` in it gets a storage folder of their own (see Security). Their settings move along when the old folder holds a key that only their password opens; otherwise they start with default settings once
+- `security.csp_report_only` replaces debug mode as the way to make the CSP report-only
+
+### Security
+- **Plugin and core downloads were not verified.** The repository client skipped the TLS certificate check and unpacked whatever came back, and the signature in packages.json was read by nothing. Both clients now verify the peer, and an archive is kept only when its signature verifies against the Tachyon release key. Critical. Reported upstream by Jahn Kohlhas (SnappyMail GHSA-9cmw-3ghj-9q55)
+- **An admin could write a web shell through the log file name.** Log folder and file name are both set in the admin panel, and the log holds request data. Log files now always end in .txt or .log and other dots become dashes. Same report
+- **Plain text messages could add attributes to links.** A URL or address with a quote in it closed the `href` and added an attribute of its own, such as a `style` that dresses the message up as something else. Quotes are now escaped, and the `)` or `>` after a link is no longer lost. Reported by @the-djmaze
+- **Two logins could share one storage folder.** Folder names turned `+ & :` and the like into `-`, so `alice+tag@` and `alice-tag@` got the same folder, settings, sessions and stored keys included. Names are now encoded one to one. An existing folder is moved to the new name only when its key opens with the login's own secret. Reported by @the-djmaze
+- **The CryptKey is sealed with Argon2id.** It protects additional account passwords, CardDAV and CalDAV passwords, PGP key backups and OAuth2 tokens, and was derived from the mail password with one SHA-1, so a copy of the data folder allowed cheap guessing. New keys are random, old ones are replaced at the next login and their data re-encrypted, and the seal is opened once per login. By @Alphix (#226)
+- **CardDAV and CalDAV sync could reach the server's own network**, with methods and bodies the user picks, and the sync test showed what came back. Sync now reaches public hosts only, connects to the address it checked (no DNS rebinding), and shows an HTTP status at most. The sync actions refuse when sync is off. By @Alphix (#228)
+- Admin panel sessions ran until the cache was cleaned, 48 hours or longer, and a password change left the other sessions running. By @Alphix (#228)
+- Proxied SVG images are sandboxed, debug mode no longer relaxes the CSP, the default CSP gets `form-action 'self'`, and attachment downloads are always application/octet-stream. By @Alphix (#228)
+- With "allow styles" on, a `<style>` block in a message could load a URL as soon as it was opened, without asking. By @Alphix (#228)
+- Uploads (attachments, contact import, background image) now need the CSRF token like every other request. By @Alphix (#228)
+- The contacts CSV export starts cells beginning with `=`, `+`, `-` or `@` with a `'`, so a sender's chosen display name can't become a spreadsheet formula. Phone numbers are left alone. By @Alphix (#228)
+- X-Forwarded-For was taken from anyone, so a password guesser could pick a new address per request and never get banned. It is now read only from trusted proxies, and Client-IP not at all. By @Alphix (#228)
+- login-external-sso compared the key with `==`, where `"1e3"` matched `"1000"`, and answered wrong keys at once. By @Alphix (#228)
+- ldap-login-mapping escapes the login in the LDAP filter, and no longer writes every login to syslog. By @Alphix (#228)
+- The image proxy answered a closed port differently from an open one, which made the server a port scanner for public hosts. Every failure is now the same 404
+
+### Added
+- **phishing-guard**, a new plugin with a banner above the message when the sender's name is another address, the domain uses punycode or looks like your own, Reply-To goes elsewhere, DMARC failed, or a link shows one domain and leads to another. Short links get a button that asks the server where they lead. Asked for by @codiflow (#233)
+- **Sender address, SPF/DKIM/DMARC and spam score in the message list**, three settings under General, off by default. Asked for by @codiflow (#233)
+- **Reply from the alias a message was delivered to**, per account and off by default. A reply comes from the To or Cc address on your domain that the delivery headers confirm. Asked for by @Quiwy (#192)
+- **VirusTotal**, a new plugin with check buttons on attachments and links, and inline reports with a free API key. By @master3395 (#227, #239)
+- A `messageView.attachment` plugin slot on each attachment of a message
+- The invitation card offers the calendar the last answer went into
+
+### Fixed
+- Typing `1. ` or `* ` in a table cell, say in a signature laid out as a table, made the text vanish and broke the table. Reported by @codiflow (#5)
+- Opening a message from a search with a space or non-Latin letters in it emptied the list. By @lavrentious (#229, #234)
+- A Nextcloud install that came from SnappyMail ran on SnappyMail's data folder, so both apps wrote the same files, and an update of a disabled SnappyMail could switch Tachyon to a fresh empty folder. Tachyon now copies it once to a folder of its own. Reported by @plinss (#231)
+- OAuth2 logins lost their token on the request after the login. By @Alphix (#228)
+- The contacts CSV export put the display name in Title; it now holds the name prefix, with the job title in Job Title. By @Alphix (#228)
+- Back from settings could show an empty message list
+
+### Changed
+- compact-composer 1.0.9 carries the table cell fix
+- Translations updated for German, Norwegian Bokmål, Polish and Russian
+
 ## 4.8.0 - 2026-11-24
 
 Update now. Somebody found out that the search box was also a command line, if you asked it nicely with a `%0D%0A`. A crafted link could make Tachyon whisper extra IMAP commands to your mail server as you: delete this, move that, copy everything somewhere it shouldn't go. Line breaks are now stopped at the door everywhere a value goes into an IMAP, ManageSieve or SMTP command. The Docker image moves to PHP 8.2.36 as well, because PHP had its own patch day on 19 November.
