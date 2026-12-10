@@ -40,6 +40,7 @@ class Calendar implements \JsonSerializable
 		$this->Changed = \time();
 	}
 
+	#[\ReturnTypeWillChange]
 	public function jsonSerialize()
 	{
 		return array(
