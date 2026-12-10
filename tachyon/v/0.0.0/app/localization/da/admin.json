@@ -10,7 +10,8 @@
 		"CANCEL": "Annuller",
 		"SEARCH": "Søg",
 		"YES": "Ja",
-		"NO": "Nej"
+		"NO": "Nej",
+		"SHOW_PASSWORD": "Vis adgangskode"
 	},
 	"LOGIN": {
 		"LABEL_LOGIN": "Log ind",
@@ -52,7 +53,8 @@
 		"LABEL_MESSAGES_PER_PAGE": "Antal beskeder pr side",
 		"HINT_MESSAGES_PER_PAGE": "Standard for brugere der ikke har valgt en værdi.",
 		"LABEL_MESSAGES_PER_PAGE_MAX": "Antal beskeder pr side max",
-		"HINT_MESSAGES_PER_PAGE_MAX": "Højeste værdi en bruger kan vælge. En højere standard værdi vil blive hold nede til denne max-værdi."
+		"HINT_MESSAGES_PER_PAGE_MAX": "Højeste værdi en bruger kan vælge. En højere standard værdi vil blive hold nede til denne max-værdi.",
+		"LABEL_THEME_ACCENT": "Farve"
 	},
 	"TAB_LOGIN": {
 		"LEGEND_LOGIN_SCREEN": "Log ind skærm",
@@ -106,7 +108,8 @@
 		"HTML_ALERT_DO_NOT_USE_THIS_DATABASE": "Brug ikke denne database type med større antal af aktive brugere.",
 		"HTML_ALERT_DOES_NOT_SUPPORTED": "Dit system ser ikke ud til at understøtte kontakter.\n<br>\nDu skal installere og aktivere <strong>PDO (SQLite / MySQL / PostgreSQL)</strong> udvidelsen på din server.\n",
 		"COMPOSE_LIMIT": "Største antal modtagere fra en markering",
-		"BCC_LIMIT": "Anbefal Bcc over dette antal modtagere"
+		"BCC_LIMIT": "Anbefal Bcc over dette antal modtagere",
+		"TEST_OK_BUT_DISABLED": "Databasen svarede men \"kontakter\" er slået fra, så intet af dette vises for dine brugere. slå kontakter til herover."
 	},
 	"TAB_DOMAINS": {
 		"LEGEND_DOMAINS": "Domæner",
@@ -130,7 +133,8 @@
 		"HINT_TOTP_CONFIRM": "Scan koden ovenfor med din authenticator og indtast de seks cifre, den viser. Uden dette aktiveres tofaktorgodkendelse ikke.",
 		"LABEL_REQUIRE_VERIFICATION": "Kræv verifikation af brugt SSL certifikat",
 		"CRYPTO": "Crypto",
-		"LABEL_ALLOW_SELF_SIGNED": "Tillad selvsignerede certifikater"
+		"LABEL_ALLOW_SELF_SIGNED": "Tillad selvsignerede certifikater",
+		"LABEL_AUTO_DECRYPT": "Dekrypter beskeder automatisk, når der ikke er behov for kodeord"
 	},
 	"TAB_PACKAGES": {
 		"LABEL_ENABLE_PLUGINS": "Aktivér udvidelser",
