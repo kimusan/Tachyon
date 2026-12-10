@@ -17,8 +17,8 @@ class PhishingGuardPlugin extends \Tachyon\Plugins\AbstractPlugin
 		NAME     = 'Phishing Guard',
 		AUTHOR   = 'Tachyon',
 		URL      = 'https://github.com/kimusan/Tachyon',
-		VERSION  = '0.1',
-		RELEASE  = '2026-12-08',
+		VERSION  = '0.2',
+		RELEASE  = '2026-12-10',
 		REQUIRED = '4.8.0',
 		CATEGORY = 'Security',
 		LICENSE  = 'MIT',
@@ -28,6 +28,10 @@ class PhishingGuardPlugin extends \Tachyon\Plugins\AbstractPlugin
 		SHORTENERS = 'bit.ly, bitly.com, t.co, tinyurl.com, ow.ly, buff.ly, is.gd, v.gd, goo.gl, rb.gy, '
 			. 'cutt.ly, shorturl.at, t.ly, tiny.cc, rebrand.ly, s.id, lnkd.in, bit.do, shorte.st, short.io, '
 			. 'tiny.one, clck.ru, qr.ae, trib.al, dlvr.it',
+		MAILERS = 'list-manage.com, mailchimp.com, mandrillapp.com, sendibt2.com, sendibt3.com, sendibm1.com, '
+			. 'tsp1-brevo.net, sendinblue.com, brevo.com, mjt.lu, sendgrid.net, mailgun.org, rs6.net, '
+			. 'hubspotlinks.com, klclick.com, mlsend.com, mlclick.com, createsend1.com, cmail19.com, cmail20.com, '
+			. 'convertkit-mail.com, awstrack.me',
 		MAX_HOPS = 6;
 
 	public function Init() : void
@@ -51,7 +55,12 @@ class PhishingGuardPlugin extends \Tachyon\Plugins\AbstractPlugin
 				->SetLabel('Short link hosts')
 				->SetType(\Tachyon\Enumerations\PluginPropertyType::STRING_TEXT)
 				->SetDefaultValue(static::SHORTENERS)
-				->SetDescription('Separated by commas or new lines. Only links on these hosts are offered for unshortening.')
+				->SetDescription('Separated by commas or new lines. Only links on these hosts are offered for unshortening.'),
+			\Tachyon\Plugins\Property::NewInstance('mailers')
+				->SetLabel('Newsletter service hosts')
+				->SetType(\Tachyon\Enumerations\PluginPropertyType::STRING_TEXT)
+				->SetDefaultValue(static::MAILERS)
+				->SetDescription('Separated by commas or new lines. A link that shows one domain but goes through one of these (or a host under it) for click counting gets the lower warning level.')
 		);
 	}
 
@@ -60,14 +69,15 @@ class PhishingGuardPlugin extends \Tachyon\Plugins\AbstractPlugin
 		$aConfig = (!$bAdmin && $bAuth)
 			? array(
 				'unshorten' => $this->Config()->Get('plugin', 'unshorten', true) ? 1 : 0,
-				'shorteners' => $this->shorteners()
+				'shorteners' => $this->hostList('shorteners', static::SHORTENERS),
+				'mailers' => $this->hostList('mailers', static::MAILERS)
 			)
 			: array();
 	}
 
-	private function shorteners() : array
+	private function hostList(string $sName, string $sDefault) : array
 	{
-		$sList = (string) $this->Config()->Get('plugin', 'shorteners', static::SHORTENERS);
+		$sList = (string) $this->Config()->Get('plugin', $sName, $sDefault);
 		return \array_values(\array_unique(\array_filter(\array_map(
 			fn($sHost) => \preg_replace('/^www\./', '', \strtolower(\trim($sHost))),
 			\preg_split('/[\s,;]+/', $sList)
@@ -87,7 +97,7 @@ class PhishingGuardPlugin extends \Tachyon\Plugins\AbstractPlugin
 		$sHost = \preg_replace('/^www\./', '', \strtolower((string) \parse_url($sUrl, PHP_URL_HOST)));
 		if (!$this->Config()->Get('plugin', 'unshorten', true)
 		 || !\preg_match('#^https?://#i', $sUrl)
-		 || !\in_array($sHost, $this->shorteners(), true)
+		 || !\in_array($sHost, $this->hostList('shorteners', static::SHORTENERS), true)
 		) {
 			return $this->jsonResponse(__FUNCTION__, false);
 		}

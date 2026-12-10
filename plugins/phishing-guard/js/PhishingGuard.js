@@ -51,15 +51,30 @@
 				&& (name === ownName || distance(name, ownName) <= (6 < ownName.length ? 2 : 1));
 		},
 
+		// Endings that are real TLDs but in link text are mostly file names:
+		// SECURITY.md, setup.py
+		fileEndings = /\.(md|py|sh|rs|zip|mov)$/i,
+
 		// Text that a reader takes for an address: example.com, www.example.com/x
 		// or https://example.com. Returns its host, or ''.
 		textHost = text => {
 			const match = text.trim().replace(/[.,;:!?)\]]+$/, '')
-				.match(/^(?:https?:\/\/)?((?:[a-z0-9¡-￿-]+\.)+[a-z¡-￿]{2,})(?:[:/?#]\S*)?$/i);
-			return match ? hostOf('http://' + match[1]) : '';
+				.match(/^(https?:\/\/)?((?:[a-z0-9¡-￿-]+\.)+[a-z¡-￿]{2,})(?:[:/?#]\S*)?$/i);
+			return match && (match[1] || /^www\./i.test(match[2]) || !fileEndings.test(match[2]))
+				? hostOf('http://' + match[2])
+				: '';
 		},
 
 		isIp = host => /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith('['),
+
+		// A router or printer mailing its own address in the home network:
+		// 10/8, 127/8, 169.254/16, 172.16/12, 192.168/16, and IPv6 loopback,
+		// link-local and unique local
+		isPrivateIp = host => /^(10|127)\./.test(host)
+			|| /^169\.254\./.test(host)
+			|| /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+			|| /^192\.168\./.test(host)
+			|| /^\[(::1|f[cd][0-9a-f]*:|fe[89ab][0-9a-f]*:)/i.test(host),
 
 		ownDomains = () => {
 			const domains = new Set;
@@ -74,6 +89,11 @@
 				fromDomain = domainOf(from?.email),
 				own = ownDomains(),
 				shorteners = new Set(config().shorteners || []),
+				mailers = config().mailers || [],
+				// Newsletter services send every link through their own host to
+				// count clicks. Phishers use them too, so a mismatch through one
+				// is still told, one level lower.
+				viaMailer = host => mailers.some(mailer => host === mailer || host.endsWith('.' + mailer)),
 				short = new Map;
 
 			if (from) {
@@ -98,7 +118,8 @@
 				warn('high', 'DMARC_FAIL', { DOMAIN: fromDomain });
 			}
 
-			let mismatches = 0, punycode = 0, ips = 0;
+			let punycode = 0, ips = 0;
+			const mismatches = [];
 			message.body?.querySelectorAll('a[href]').forEach(a => {
 				const href = a.href;
 				if (!/^https?:/i.test(href)) {
@@ -106,14 +127,19 @@
 				}
 				const host = hostOf(href),
 					shown = textHost(a.textContent);
-				if (shown && host && !sameSite(shown, host)) {
-					++mismatches < 4 && warn('high', 'LINK_MISMATCH', { SHOWN: shown, HOST: host });
-				}
+				shown && host && !sameSite(shown, host) && mismatches.push({
+					level: viaMailer(host) ? 'medium' : 'high',
+					params: { SHOWN: shown, HOST: host }
+				});
 				host.includes('xn--') && ++punycode;
-				isIp(host) && ++ips;
+				isIp(host) && !isPrivateIp(host) && ++ips;
 				shorteners.has(host) && !short.has(href) && short.set(href, new ShortLink(href));
 			});
-			3 < mismatches && warn('high', 'LINK_MISMATCH_MORE', { COUNT: mismatches - 3 });
+			// The high ones first, so none hides behind "and more"
+			mismatches.sort((a, b) => (b.level === 'high') - (a.level === 'high'));
+			mismatches.slice(0, 3).forEach(m => warn(m.level, 'LINK_MISMATCH', m.params));
+			3 < mismatches.length && warn(mismatches.slice(3).some(m => 'high' === m.level) ? 'high' : 'medium',
+				'LINK_MISMATCH_MORE', { COUNT: mismatches.length - 3 });
 			punycode && warn('medium', 'LINK_PUNYCODE', { COUNT: punycode });
 			ips && warn('medium', 'LINK_IP', { COUNT: ips });
 
