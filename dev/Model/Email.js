@@ -71,7 +71,9 @@ export class EmailModel extends AbstractModel {
 				result = toLink();
 			}
 		}
-		return result || name;
+		// With wrapWithLink the result is HTML, and a sender without an address
+		// (GHSA-63mh-fhjg-6288) is only a name, which the sender chose
+		return result || (wrapWithLink ? encodeHtml(name) : name);
 	}
 
 	get domain() {
