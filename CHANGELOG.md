@@ -1,3 +1,27 @@
+## 4.8.3 - 2026-12-10
+
+Third release today, and the coffee machine has filed a complaint. @Alphix came back with three more holes, two of them already public through SnappyMail: the GnuPG actions let any logged-in user slip gpg an option of their choice, and proxy-auth believed the `Remote-User` header from anyone who sent one, because its safety check read a setting that does not exist. The third turned a backup restore into a way to install PHP of your own.
+
+There is also the less dramatic matter of 4.8.1's new key asking people to type their additional account passwords again. Nothing was lost, the key just got replaced in the middle of the first account switch. It now gets replaced before anything looks.
+
+### Before you update
+- **proxy-auth takes the user header only from the proxy.** "Check Proxy" now works and is on, and it compares the connecting address with "Proxy IPNet" (default `10.1.0.0/24`). Set that to your proxy's address, for Docker the proxy container's network, or header logins fall back to the login form. Turn the check off only when nothing but the proxy can reach Tachyon
+- **A backup restore leaves out the plugins.** Install them again from Extensions after a restore; their settings come back with the backup
+
+### Security
+- **gpg options from the browser.** Key IDs (export, delete) and the name and address of a new key went to gpg without a `--`, so a value starting with `--` was read as an option, one per request, for any logged-in user. With `--attribute-file` that wrote bytes of the user's choosing to any file the PHP user can write. Every value now comes after `--`, export and delete take only hex key IDs, and so does the key backup, where the ID becomes part of a file name. Public as item 2 of SnappyMail GHSA-q76m-wrw4-pc7q. By @Alphix (#243)
+- **proxy-auth: login as anyone** for whoever reached Tachyon other than through the authenticating proxy, or through a proxy that passed a client's `Remote-User` on. The check read `proxy_check` where the setting is `check_proxy`, and had it run, it would have trusted X-Forwarded-For. It now checks the connecting address against "Proxy IPNet" (IPv4 and IPv6, CIDR), an empty header logs nobody in, and refusals are logged. proxy-auth 0.6. By @Alphix (#240)
+- **backup: plugin code in a restore.** A restore unpacked `plugins/` along with the configuration that enables them, so the admin password was enough to run any PHP on the server, where plugin code otherwise comes only from the signed repository. backup 1.5. By @Alphix (#244)
+
+### Fixed
+- After the update to 4.8.1, the first switch to an additional account asked for its password again, in sessions started before the update. The new key replaced the old one while the switch was running, and the switch checked the passwords it had read just before. CardDAV and CalDAV sync could miss their password once the same way. The key is now replaced as soon as such a session is recognised. Reported by @codiflow and @ivnmad (#246)
+- CardDAV sync with the account URL (or `account URL|book name`) instead of the address book's own URL found an empty book on Radicale and other servers that list their books under the account, so discovery and the name never got a say. Reported by @Cricx (#236)
+- A deprecation notice from Calendar::jsonSerialize() on every sync. Reported by @Cricx (#236)
+- phishing-guard took file names like `SECURITY.md` for domains, counted a router's own 192.168.x.x links as bare IP links, and raised the red flag for every newsletter whose links go through Brevo, Mailchimp and the like. Those links now get the amber warning, the list of services is a setting, and red warnings come first. phishing-guard 0.2. Reported by @codiflow (#233)
+
+### Changed
+- The message list shows DKIM, DMARC, SPF in the message view's order, lined up with the spam dot, with a bit of room between the icons. Asked for by @codiflow (#245)
+
 ## 4.8.2 - 2026-12-10
 
 Update now, again. Yes, the same day. 4.8.1 had barely left the building when SnappyMail published the proof of concept for a hole we had looked for and missed: a sender with a name but no address got that name into the page as HTML, and from there into script. Opening the mail was enough. We had checked every sender name we could think of, as long as it came with an address. Lesson learned, encoding added.
