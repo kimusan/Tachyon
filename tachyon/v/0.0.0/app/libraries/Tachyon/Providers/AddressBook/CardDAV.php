@@ -280,22 +280,17 @@ trait CardDAV
 	 */
 	private function checkContactsPath(DAVClient $oClient, string $sPath) : bool
 	{
-		$aResponse = $oClient->propFind($sPath, array(
+		// Depth 0: the path itself. With Depth 1 an account root whose children
+		// are address books (Radicale's /user/) passed as one, and the sync
+		// then listed the root and found no contacts (#236)
+		$aItem = $oClient->propFind($sPath, array(
 			'{DAV:}resourcetype'
-		), 1);
+		), 0);
 
-		$bGood = false;
-		if (\is_array($aResponse)) {
-			foreach ($aResponse as $sKey => $aItem) {
-				if (!empty($sKey) && static::hasDAVCollection($aItem)
-				 && \in_array('{urn:ietf:params:xml:ns:carddav}addressbook', $aItem['{DAV:}resourcetype']))
-				{
-					$bGood = true;
-				}
-			}
-			if ($bGood) {
-				$oClient->urlPath = $sPath;
-			}
+		$bGood = static::hasDAVCollection($aItem)
+			&& \in_array('{urn:ietf:params:xml:ns:carddav}addressbook', $aItem['{DAV:}resourcetype']);
+		if ($bGood) {
+			$oClient->urlPath = $sPath;
 		}
 
 		return $bGood;
