@@ -1,3 +1,16 @@
+## 4.8.2 - 2026-12-10
+
+Update now, again. Yes, the same day. 4.8.1 had barely left the building when SnappyMail published the proof of concept for a hole we had looked for and missed: a sender with a name but no address got that name into the page as HTML, and from there into script. Opening the mail was enough. We had checked every sender name we could think of, as long as it came with an address. Lesson learned, encoding added.
+
+The second fix is for anyone running the login-autoconfig plugin, which would cheerfully look up the mail servers of any domain typed on the login form, before checking a password, and then keep whatever it found.
+
+### Before you update
+- **login-autoconfig looks up only the domains you list.** Its new Domains setting is empty by default, which means no lookups: new domains are no longer set up automatically until you add them (`example.com`, `*.example.org`, or `*` for any domain, which lets anyone who runs a mail server log in here). Existing domain configurations are kept; check the `domains/` folder for ones you did not create
+
+### Security
+- **HTML in a sender name without an address.** A From header with only a display name, brackets escaped with backslashes, put that name unencoded into the message view header and the reply and forward quotes. Knockout reads bindings from planted templates, so this ran script in the reader's session as soon as the message was opened. Reported by @the-djmaze (SnappyMail GHSA-63mh-fhjg-6288)
+- **login-autoconfig: unauthenticated SSRF and lasting mail server settings** ([GHSA-v4p2-47r6-wj2w](https://github.com/kimusan/Tachyon/security/advisories/GHSA-v4p2-47r6-wj2w)). For any domain typed on the login form, before a password was checked, the plugin fetched autoconfig and autodiscover URLs wherever the domain's DNS pointed, the server's own network included, and saved the servers it found as the domain's configuration. Lookups now happen only for listed domains, go to public addresses over https with same-host redirects, accept only mail servers on public addresses, and the configuration is dropped again unless a login with it works. The admin panel's lookup verifies certificates too. login-autoconfig 1.2. Reported and fixed by @Alphix
+
 ## 4.8.1 - 2026-12-10
 
 Update now. The version number says "small patch", the Security section disagrees by about fifteen items, and one of them is critical: Tachyon downloaded plugins and core updates without checking who it was talking to, so anyone sitting between your server and GitHub could hand it a plugin of their own, and on Nextcloud it would install that without anyone clicking anything. Downloads now check the certificate and the release signature. Meanwhile @Alphix went through the code with a torch and a checklist, and the key that guards your stored passwords is now sealed with Argon2id instead of a single, rather lonely round of SHA-1.
