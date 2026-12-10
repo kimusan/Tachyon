@@ -1,0 +1,20 @@
+{
+	"PHISHING_GUARD": {
+		"TITLE": "Ta wiadomość może nie być tym, na co wygląda",
+		"NAME_HIDES_ADDRESS": "Nazwa nadawcy wskazuje na %NAMED%, ale wiadomość pochodzi z adresu %EMAIL%.",
+		"SENDER_PUNYCODE": "Domena nadawcy %DOMAIN% używa łudząco podobnych znaków z innych alfabetów.",
+		"SENDER_LOOKALIKE": "Domena nadawcy %DOMAIN% przypomina Twoją domenę %OWN%, ale nią nie jest.",
+		"REPLY_TO_ELSEWHERE": "Odpowiedzi trafią na adres %REPLY_TO%, a nie do nadawcy %EMAIL%.",
+		"DMARC_FAIL": "Domena nadawcy %DOMAIN% nie potwierdziła wysłania tej wiadomości (weryfikacja DMARC nie powiodła się).",
+		"LINK_MISMATCH": "Link wyświetla adres %SHOWN%, ale prowadzi do %HOST%.",
+		"LINK_MISMATCH_MORE": "Więcej takich linków: %COUNT%.",
+		"LINK_PUNYCODE": "Liczba linków prowadzących do domeny z łudząco podobnymi znakami z innych alfabetów: %COUNT%.",
+		"LINK_IP": "Liczba linków prowadzących bezpośrednio do adresu IP zamiast domeny: %COUNT%.",
+		"SHORT_LINKS": "Skrócone linki ukrywają swój docelowy adres",
+		"CHECK": "Dokąd prowadzi?",
+		"CHECK_FAILED": "Nie udało się tego sprawdzić.",
+		"CHECK_NO_REDIRECT": "Nie przekierowuje nigdzie dalej (HTTP %STATUS%); link może być nieaktywny.",
+		"CHECK_UNSETTLED": "Nadal przekierowuje po kilku krokach, ostatnio na adres %URL%",
+		"CHECK_NOTE": "Sprawdzenie wysyła zapytanie z serwera do usługi skracania linków. Usługa widzi to zapytanie i może policzyć je jako wizytę."
+	}
+}
