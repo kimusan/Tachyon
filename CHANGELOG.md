@@ -11,6 +11,9 @@
 - **S/MIME: a CA key in the code tree.** "Create self-signed" signed every user's certificate with a CA whose private key shipped with Tachyon, so anyone could issue certificates under the same CA. The certificates are now signed with their own key and are not CAs; the CA certificate and key are gone. By @Alphix (#249)
 - **GnuPG: links in the shared temp directory.** For a long storage path, Tachyon linked the user's GnuPG homedir from `<temp dir>/tachyon`, a directory another local user could create first. It is now used only when owned by the PHP user and closed to others, links pointing elsewhere are replaced, and otherwise the `~/.gnupg` fallback is used. By @Alphix (#249)
 
+### Fixed
+- PHP 8.5 logged a deprecation notice for `PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT` on every MySQL connection, in core and in the change-password PDO driver. They now use `Pdo\Mysql::ATTR_*` where it exists. Reported by @domoxs (#252)
+
 ### Changed
 - Removed the unused gpgsm wrapper. By @Alphix (#249)
 
