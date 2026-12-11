@@ -10,8 +10,8 @@ class LoginGMailPlugin extends \Tachyon\Plugins\AbstractPlugin
 {
 	const
 		NAME     = 'Login GMail OAuth2',
-		VERSION  = '2.40',
-		RELEASE  = '2026-11-21',
+		VERSION  = '2.41',
+		RELEASE  = '2026-12-11',
 		REQUIRED = '2.36.1',
 		CATEGORY = 'Login',
 		DESCRIPTION = 'GMail IMAP, Sieve & SMTP login using RFC 7628 OAuth2';
@@ -178,8 +178,13 @@ class LoginGMailPlugin extends \Tachyon\Plugins\AbstractPlugin
 		return $this->jsonResponse(__FUNCTION__, true);
 	}
 
-	public function httpPaths(array $aPaths) : void
+	public function httpPaths(array &$aPaths) : void
 	{
+		// "?LoginGMail=&code=…" is "?LoginGMail&code=…": some OpenID Connect providers
+		// rebuild the redirect URI that way, and the part hook was not found
+		if (!empty($aPaths[0]) && 'LoginGMail=' === $aPaths[0]) {
+			$aPaths[0] = 'LoginGMail';
+		}
 		if (!empty($aPaths[0]) && 'LoginGMail' === $aPaths[0]) {
 			$oConfig = \Tachyon\Api::Config();
 			$oConfig->Set('security', 'secfetch_allow',

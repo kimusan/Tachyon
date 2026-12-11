@@ -14,8 +14,8 @@ class LoginOAuth2Plugin extends \Tachyon\Plugins\AbstractPlugin
 {
 	const
 		NAME     = 'OAuth2',
-		VERSION  = '2.3',
-		RELEASE  = '2026-12-10',
+		VERSION  = '2.4',
+		RELEASE  = '2026-12-11',
 		REQUIRED = '2.36.1',
 		CATEGORY = 'Login',
 		DESCRIPTION = 'IMAP, Sieve & SMTP login using RFC 7628 OAuth2, for any provider';
@@ -113,8 +113,13 @@ class LoginOAuth2Plugin extends \Tachyon\Plugins\AbstractPlugin
 		];
 	}
 
-	public function httpPaths(array $aPaths) : void
+	public function httpPaths(array &$aPaths) : void
 	{
+		// "?LoginOAuth2=&code=…" is "?LoginOAuth2&code=…": some OpenID Connect providers
+		// rebuild the redirect URI that way, and the part hook was not found
+		if (!empty($aPaths[0]) && 'LoginOAuth2=' === $aPaths[0]) {
+			$aPaths[0] = 'LoginOAuth2';
+		}
 		if (!empty($aPaths[0]) && 'LoginOAuth2' === $aPaths[0]) {
 			$oConfig = \Tachyon\Api::Config();
 			$oConfig->Set('security', 'secfetch_allow',
