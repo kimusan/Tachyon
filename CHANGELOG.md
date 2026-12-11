@@ -8,6 +8,11 @@
 - **Plugin JSON actions need a logged-in user,** or an admin session through the admin panel. A third-party plugin with an action that runs before login passes `true` as the new third argument of `addJsonHook()`. The bundled plugins need nothing
 - **Nextcloud and ownCloud log everyone out of Tachyon once** after the update, and log them in again where credentials are stored. The apps no longer set remember-me, whatever `login.sign_me_auto` says
 - **Contacts whose PHOTO is a URL show no photo.** The vCard keeps it
+- **login-o365 refuses an unverified email claim.** In work or school tenants, an `email` claim that differs from the sign-in name is refused unless the app registration adds the optional claim `xms_edov`. Tenants whose mail address differs from the UPN need that claim before they update. The new "Allowed tenants" setting accepts only the listed tenant IDs
+- **login-oauth2 refuses a userinfo answer with `email_verified: false`**
+- **login-override ignores a password in the IMAP mapping.** Users of a listed address log in with their own password, which the IMAP server checks; set it there if you relied on the mapping. The SMTP mapping is unchanged
+- **Address lists match whole and ignore case.** black-list, white-list, override-smtp-credentials, the change-password allowed addresses and wildcard domain names: `*@example.com` no longer matches `x@example.com.example.net`, so an entry that relied on matching part of an address needs a `*` there
+- **black-list and white-list check the account's final address,** after the default domain is added and login plugins have mapped it, and again when a session resumes, so listing an address ends its open sessions
 
 ### Security
 - **No certificate checks on outgoing HTTPS.** HTTP requests skipped certificate checks by default, the bundled OAuth2 client skipped them unless given a certificate file, and the cPanel driver sent the old and new password without them. Anyone between Tachyon and those servers could read or change the traffic, including the OAuth2 client secret and tokens. They now follow the `[ssl]` section like mail does. change-password-cpanel 2.37. By @Alphix (#249)
@@ -17,6 +22,15 @@
 - **Plugin JSON actions without a login.** Core never checked for a session before running a plugin's JSON action, so deepl-translate, for one, could be used anonymously on the install's DeepL key. By @Alphix (#254)
 - **Named elements in messages.** An `<img name="createElement">` in a mail hid `document.createElement` from the app while the message was shown. Names in messages now get a `msg-` prefix. By @Alphix (#254)
 - **Contact photos from anywhere.** A PHOTO URL in a vCard, imported or synced from someone else's address book, loaded from wherever it pointed when the contact was opened, without the consent remote content in mail needs. Only photos inside the vCard are shown now. By @Alphix (#254)
+- **login-override: any password for a listed address.** A password in the IMAP mapping replaced the one typed at login just before the IMAP login, the only place it is checked, so anyone who knew a listed address got in with any password. It is now ignored and logged. The email mapping, stored encrypted but read as stored, never matched once saved and now works. login-override 2.5. By @Alphix (#256)
+- **login-o365: someone else's address from any tenant ("nOAuth").** With a multi-tenant setting, any work or school tenant could put any address in the `email` claim and log in as it. login-o365 0.8. By @Alphix (#255)
+- **login-oauth2: unverified addresses.** An address the provider marked as not verified was taken as the login. login-oauth2 2.3. By @Alphix (#255)
+- **two-factor-auth: guesses in parallel.** Wrong codes sent at the same time counted as one, so the lockout no longer limited guessing. two-factor-auth 2.21.0. By @Alphix (#255)
+- **Address lists matched part of an address.** `*@example.com` also matched `x@example.com.example.net`, and `User@example.com` got past a black list listing `user@example.com`. black-list and white-list 2.3. By @Alphix (#255)
+- **poppassd: commands in a password.** A line break in the login or a password sent poppassd commands of the user's choosing. change-password-poppassd 2.37. By @Alphix (#255)
+- **change-password: LDAP DN injection and fast guessing.** A comma, plus or equals sign in a login or address named another entry than the user's own; the values are now escaped. A wrong current password now waits `login.fault_delay` seconds like a failed login. change-password 2.40. By @Alphix (#255)
+- **mail-templates: unclean template HTML.** A template is a message in a folder, so whoever could put one there wrote HTML that went into the composer as is. It is now cleaned like a received message. mail-templates 0.4. By @Alphix (#255)
+- **deepl-translate** asks for a session in every action, also on cores before 4.9.0. deepl-translate 0.5. By @Alphix (#255)
 - **GnuPG: links in the shared temp directory.** For a long storage path, Tachyon linked the user's GnuPG homedir from `<temp dir>/tachyon`, a directory another local user could create first. It is now used only when owned by the PHP user and closed to others, links pointing elsewhere are replaced, and otherwise the `~/.gnupg` fallback is used. By @Alphix (#249, #253)
 
 ### Fixed
