@@ -682,7 +682,12 @@ export class MessageModel extends AbstractModel {
 		const oMessage = this;
 		PgpUserStore.verify(oMessage).then(result => {
 			if (result) {
-				oMessage.pgpSigned(result);
+				// Keep partId, sigPartId and micAlg for another verify
+				oMessage.pgpSigned({
+					...oMessage.pgpSigned(),
+					error: null,
+					...result
+				});
 			} else {
 				alert('Verification failed or no valid public key found');
 			}
