@@ -110,16 +110,20 @@ export const
 		async verify(message) {
 			const signed = message.pgpSigned(),
 				sender = message.from[0].email;
-			if (signed) {
+			if (signed) try {
 				// OpenPGP only when inline, else we must download the whole message
 				if (!signed.sigPartId && OpenPGPUserStore.hasPublicKeyForEmails([sender])) {
-					return OpenPGPUserStore.verify(message);
+					return await OpenPGPUserStore.verify(message);
 				}
 				if (GnuPGUserStore.hasPublicKeyForEmails([sender])) {
-					return GnuPGUserStore.verify(message);
+					return await GnuPGUserStore.verify(message);
 				}
 				// Mailvelope can't
 				// https://github.com/mailvelope/mailvelope/issues/434
+			} catch (e) {
+				// Shown in the message view rather than lost as an unhandled rejection
+				console.error(e);
+				return { fingerprint: null, success: false, error: e.message || String(e) };
 			}
 		}
 
