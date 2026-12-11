@@ -176,6 +176,7 @@ class PdoAddressBook
 		} catch (\Throwable $e) {
 			\Tachyon\Util\Log::error('DAV', $e->getMessage());
 //			$this->logException($oException);
+			return false;
 		}
 		if (!$oClient) {
 			\Tachyon\Util\Log::warning('PdoAddressBook', 'Sync() invalid DavClient');
