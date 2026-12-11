@@ -240,8 +240,8 @@
 		"DISPLAY_NAME": "Полное имя",
 		"LAST_NAME": "Имя",
 		"FIRST_NAME": "Фамилию",
-		"MIDDLE_NAME": "Middle name",
-		"NAME_PREFIX": "Name prefix",
+		"MIDDLE_NAME": "Отчество",
+		"NAME_PREFIX": "Обращение",
 		"NAME_SUFFIX": "Суффикс имени",
 		"NICK_NAME": "Ник",
 		"LABEL_READ_ONLY": "Только чтение",
@@ -592,7 +592,12 @@
 		"PREVIEW_LINES_NONE": "Без предпросмотра",
 		"PREVIEW_LINES_ONE": "Одна строка",
 		"PREVIEW_LINES_TWO": "Две строки",
-		"PREVIEW_LINES_UNSUPPORTED": "Ваш почтовый сервер не может создавать предварительные просмотры, поэтому это ни на что не влияет."
+		"PREVIEW_LINES_UNSUPPORTED": "Ваш почтовый сервер не может создавать предварительные просмотры, поэтому это ни на что не влияет.",
+		"REPLY_FROM_ALIAS": "Отвечать с алиаса получателя",
+		"REPLY_FROM_ALIAS_HELP": "Только для адресов на ваших доменах и при наличии записи сервера о доставке на этот адрес. Не работает для рассылок.",
+		"LIST_SHOW_EMAIL": "Показывать адрес отправителя рядом с именем",
+		"LIST_SHOW_AUTH": "Показывать результаты проверки SPF, DKIM и DMARC",
+		"LIST_SHOW_SPAM": "Показывать уровень спама"
 	},
 	"SETTINGS_CONTACTS": {
 		"LABEL_CONTACTS_AUTOSAVE": "Автоматически добавлять получателей писем в адресную книгу",

@@ -13,6 +13,9 @@
         "ROOT_FOLDER": "Alle filer",
         "SAVE_FOLDER": "Gem vedhæftninger og beskeder i",
         "CHOOSE_FOLDER": "Vælg mappe",
-        "SAVE_ASK": "Spørg hvor der skal gemmes hver gang"
+        "SAVE_ASK": "Spørg hvor der skal gemmes hver gang",
+        "CREATE_SUBFOLDER": "Opret en ny undermappe",
+        "FOLDER_NAME": "Mappenavn",
+        "FOLDER_CREATE": "Opret"
     }
 }

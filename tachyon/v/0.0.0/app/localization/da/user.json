@@ -45,7 +45,8 @@
 		"ATTACHMENTS": "Vedhæftninger",
 		"REMEMBER_FOR_SESSION": "Husk for denne session",
 		"REMEMBER_PERMANENT": "Husk permanent",
-		"CALENDAR": "Kalender"
+		"CALENDAR": "Kalender",
+		"SHOW_PASSWORD": "Vis adgangskode"
 	},
 	"LOGIN": {
 		"LABEL_LOGIN": "Log ind",
@@ -81,7 +82,12 @@
 		"SUBFOLDERS_SUBTREE": "Alle",
 		"SUBFOLDERS_SUBTREE_ONE": "Ét niveau",
 		"REPLIED": "Besvarede",
-		"KEYWORD": "Tag"
+		"KEYWORD": "Tag",
+		"DATE_RANGE": "Mellem datoerne",
+		"DATE_ON": "På datoen",
+		"DATE_FROM": "Fra",
+		"DATE_TO": "Til",
+		"SENT_DATE": "Brug datoen hvor den var sendt og ikke hvor den blev modtaget"
 	},
 	"FOLDER_LIST": {
 		"BUTTON_COMPOSE": "Forfat",
@@ -143,7 +149,16 @@
 		"SORT_SUBJECT_ASC": "Emne A-Å",
 		"SORT_SUBJECT_DESC": "Emne Å-A",
 		"SORT_FROM_ASC": "Fra A-Å",
-		"SORT_FROM_DESC": "Fra Å-A"
+		"SORT_FROM_DESC": "Fra Å-A",
+		"PAGE_SELECTED": "Aææ %COUNT% beskeder på denne side er valgte.",
+		"SELECT_ALL_MATCHING": "Vælg alle beskeder i denne mappe",
+		"SELECT_ALL_MATCHING_SEARCH": "Vælg alle beskeder der matcher denne søgning",
+		"ALL_MATCHING_SELECTED": "Alle %COUNT% beskeder i denne mappe er valgte.",
+		"ALL_MATCHING_SEARCH_SELECTED": "Alle %COUNT% beskeder der matcher denne søgning er valgte.",
+		"CLEAR_SELECTION": "Nulstil valg",
+		"CONFIRM_ALL_MOVE": "Flyt alle %COUNT% valgte beskeder til %FOLDER%?",
+		"CONFIRM_ALL_COPY": "Kopier alle %COUNT% valte beskeder til %FOLDER%?",
+		"CONFIRM_ALL_DELETE": "Slet alle %COUNT% valgte beskeder permanent? Du kan ikke fortryde dette."
 	},
 	"MESSAGE": {
 		"BUTTON_EDIT": "Rediger",
@@ -572,7 +587,17 @@
 		"IMAGES_WHITELIST": "Hvidliste for billeder",
 		"MESSAGE_POPUP_WINDOW": "Åbn i nyt vindue i stedet for faneblad",
 		"MAILTO": "Registrér som håndtering af 'mailto:'-links",
-		"HTML_TO_MD": "Konvertér HTML til Markdown i stedet for ren tekst"
+		"HTML_TO_MD": "Konvertér HTML til Markdown i stedet for ren tekst",
+		"REPLY_FROM_ALIAS": "Svar med det alias en besked sendt til",
+		"REPLY_FROM_ALIAS_HELP": "Kun for adresser på dit eget domæne, aldrig for mail lister, og kun når din mail server registrerede at en besked blev modtaget af den adresse.",
+		"LIST_SHOW_EMAIL": "Vi afsenders adresse ved siden af navn",
+		"LIST_SHOW_AUTH": "Vis SPF, DKIM og DMARC resultat",
+		"LIST_SHOW_SPAM": "Vis spam score",
+		"PREVIEW_LINES": "Besked forhåndsvisning",
+		"PREVIEW_LINES_NONE": "Ingen forhåndvisning",
+		"PREVIEW_LINES_ONE": "En linje",
+		"PREVIEW_LINES_TWO": "To linjer",
+		"PREVIEW_LINES_UNSUPPORTED": "Din mail server kan ikke generere forhåndsvisning, så dette har ingen indflydelse."
 	},
 	"SETTINGS_CONTACTS": {
 		"LABEL_CONTACTS_AUTOSAVE": "Tilføj automatisk modtager til adressebog",
@@ -592,7 +617,8 @@
 		"BUTTON_UPLOAD_BACKGROUND_IMAGE": "Upload baggrundsbillede (JPG, PNG)",
 		"ERROR_FILE_IS_TOO_BIG": "Fil for stor",
 		"ERROR_FILE_TYPE_ERROR": "Forkert filtype (kun JPG og PNG )",
-		"ERROR_UNKNOWN": "Ukendt upload fejl"
+		"ERROR_UNKNOWN": "Ukendt upload fejl",
+		"LABEL_ACCENT": "Farve"
 	},
 	"SETTINGS_FOLDERS": {
 		"LEGEND_FOLDERS": "Mappeoversigt",
@@ -617,7 +643,8 @@
 		"TYPE_FILES": "Files",
 		"TYPE_JOURNAL": "Dagbog",
 		"TYPE_NOTES": "Notes",
-		"TYPE_TASKS": "Opgaver"
+		"TYPE_TASKS": "Opgaver",
+		"TOTAL_MESSAGES": "Beskeder i alle mapper:"
 	},
 	"SETTINGS_ACCOUNTS": {
 		"LEGEND_ACCOUNTS": "Kontoer",
@@ -675,7 +702,14 @@
 		"LABEL_OPEN_IDENTITIES_DROPDOWN": "Åben identitetsmenu",
 		"LABEL_SAVE_MESSAGE": "Gem meddelelse",
 		"LABEL_SEND_MESSAGE": "Send meddelelse",
-		"LABEL_CLOSE_COMPOSE": "Luk forfatter mode"
+		"LABEL_CLOSE_COMPOSE": "Luk forfatter mode",
+		"TAB_ABOUT": "Om",
+		"LABEL_VERSION": "Version",
+		"LABEL_WEBSITE": "Hjemmeside",
+		"LABEL_SOURCE": "Kildekoden",
+		"LABEL_LICENSE": "Licens",
+		"LABEL_TOGGLE_TAG": "Toggle en tag: Vigtigt, Arbejde, Personligs, Todo, Senere",
+		"LABEL_REMOVE_TAGS": "Fjern alle disse fem tags"
 	},
 	"NOTIFICATIONS": {
 		"RequestError": "Forespørgslen mislykkedes",
@@ -762,7 +796,7 @@
 		"REPEAT_NONE": "Gentages ikke",
 		"REPEAT_DAILY": "Dagligt",
 		"REPEAT_WEEKLY": "Ugentligt",
-		"REPEAT_MONTHLY_DAY": "Månedligt den %DAY%.",
+		"REPEAT_MONTHLY_DAY": "Månedligt den %DAY%",
 		"REPEAT_MONTHLY_WEEKDAY": "Månedligt den %NTH% %WEEKDAY%",
 		"REPEAT_YEARLY": "Årligt",
 		"REPEAT_CUSTOM": "Tilpasset",
