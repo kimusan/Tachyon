@@ -29,7 +29,15 @@ abstract class GnuPG
 			return null;
 		}
 		$stat = \stat($tmpdir);
-		$uid = \function_exists('posix_geteuid') ? \posix_geteuid() : \getmyuid();
+		// Without posix, getmyuid() is the script's owner, not this process:
+		// take the owner of a file made just now
+		if (\function_exists('posix_geteuid')) {
+			$uid = \posix_geteuid();
+		} else {
+			$file = @\tempnam(\sys_get_temp_dir(), 'uid');
+			$uid = $file ? \fileowner($file) : \getmyuid();
+			$file && \unlink($file);
+		}
 		if ($stat['uid'] !== $uid || ($stat['mode'] & 0077)) {
 			\Tachyon\Util\Log::warning('GnuPG', "'{$tmpdir}' is not private to this user, not used");
 			return null;
