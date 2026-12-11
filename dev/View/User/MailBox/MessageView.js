@@ -482,6 +482,15 @@ export class MailMessageView extends AbstractViewRight {
 
 		const eqs = (ev, s) => ev.target.closestWithin(s, dom);
 		dom.addEventListener('click', event => {
+			// A click in the reading pane gives it the keyboard, so arrow keys,
+			// PageUp/Down and Space scroll the message instead of moving the list
+			// selection (MessageList does the reverse for its own pane)
+			if (currentMessage() && SettingsUserStore.usePreviewPane()
+			 && ScopeMessageView !== AppUserStore.focusedState()
+			 && eqs(event, '.messageView')) {
+				AppUserStore.focusedState(ScopeMessageView);
+			}
+
 			let el = eqs(event, 'a');
 			if (el && 0 === event.button && mailToHelper(el.href)) {
 				stopEvent(event);
