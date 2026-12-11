@@ -665,7 +665,7 @@ export class MessageModel extends AbstractModel {
 				if (result.signatures?.length) {
 					oMessage.pgpSigned({
 						signatures: result.signatures,
-						success: !!result.signatures.length
+						success: !!result.signaturesVerified
 					});
 				}
 			}
