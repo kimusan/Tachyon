@@ -214,13 +214,23 @@ class SearchCriterias
 							$aCriteriasResult[] = static::escapeSearchString($oImapClient, $sRawValue);
 							break;
 						case 'KEYWORD':
-							$aCriteriasResult[] = $sName;
 							// RFC 3501: flag-keyword = atom. Strict servers refuse a quoted
-							// keyword, so a plain one goes as it is, only an odd one quoted
-							$sKeyword = \MailSo\Base\Utils::Utf8ToUtf7Modified($sRawValue);
-							$aCriteriasResult[] = \preg_match('/^[A-Za-z0-9_$.\-]+$/D', $sKeyword)
-								? $sKeyword
-								: static::escapeSearchString($oImapClient, $sKeyword);
+							// keyword, so a plain one goes as it is, only an odd one quoted.
+							// A non-ASCII one may be on the server as Thunderbird writes it
+							// or in the modified UTF-7 written before: either matches.
+							$aForms = \array_map(
+								fn($sKeyword) => \preg_match('/^[A-Za-z0-9_$.=&,+\-]+$/D', $sKeyword)
+									? $sKeyword
+									: static::escapeSearchString($oImapClient, $sKeyword),
+								\MailSo\Imap\Flag::forms($sRawValue)
+							);
+							if (1 < \count($aForms)) {
+								$aCriteriasResult[] = 'OR';
+								$aCriteriasResult[] = 'KEYWORD';
+								$aCriteriasResult[] = $aForms[0];
+							}
+							$aCriteriasResult[] = $sName;
+							$aCriteriasResult[] = \end($aForms);
 							break;
 
 						case 'TO':

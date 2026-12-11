@@ -406,7 +406,7 @@ trait Folders
 					$key = $oResponse->OptionalResponse[0];
 					if (\count($oResponse->OptionalResponse) > 1) {
 						if ('PERMANENTFLAGS' === $key && \is_array($oResponse->OptionalResponse[1])) {
-							$oResult->PermanentFlags = \array_map('\\MailSo\\Base\\Utils::Utf7ModifiedToUtf8', $oResponse->OptionalResponse[1]);
+							$oResult->PermanentFlags = \array_map('\\MailSo\\Imap\\Flag::decode', $oResponse->OptionalResponse[1]);
 						}
 					} else if ('READ-ONLY' === $key) {
 						$oResult->IsWritable = false;
