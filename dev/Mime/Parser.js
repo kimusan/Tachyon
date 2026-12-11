@@ -153,8 +153,8 @@ export function ParseMime(text)
 		}
 		part.parts = [];
 
-		// get headers
-		if (isHead(head)) {
+		// get headers; a part without a blank line after them has no head
+		if (head && isHead(head)) {
 			head.replace(/\r?\n\s+/g, ' ').split(/\r?\n/).forEach(header => {
 				let match = header.match(/^([^:]+):\s*([^;]+)/),
 					params = {};
