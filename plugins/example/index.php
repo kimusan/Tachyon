@@ -32,9 +32,11 @@ class ExamplePlugin extends \Tachyon\Plugins\AbstractPlugin
 		$this->addJs(string $sFile, bool $bAdminScope = false);
 		$this->addHook(string $sHookName, string $sFunctionName);
 
-		$this->addJsonHook(string $sActionName, string $sFunctionName);
+		$this->addJsonHook(string $sActionName, string $sFunctionName, bool $bPublic = false);
 			$this->aAdditionalJson['DoPlugin'.$sActionName] = $mCallback;
 			To have your own callback on a json URI, like '/?/Json/&q[]=/0/Example'
+			It needs a logged-in user (an admin through the admin panel) unless
+			$bPublic is true; a public action has to check everything itself.
 
 		$this->addPartHook(string $sActionName, string $sFunctionName);
 			To use your own service URI, like '/example'
@@ -108,7 +110,7 @@ class ExamplePlugin extends \Tachyon\Plugins\AbstractPlugin
 
 		// Admin Settings tab
 		$this->addJs('js/ExampleAdminSettings.js', true); // add js file
-		$this->addJsonHook('JsonAdminGetData', 'JsonAdminGetData', true);
+		$this->addJsonHook('JsonAdminGetData', 'JsonAdminGetData');
 		$this->addTemplate('templates/ExampleAdminSettingsTab.html', true);
 	}
 
@@ -446,7 +448,7 @@ class ExamplePlugin extends \Tachyon\Plugins\AbstractPlugin
 	$this->Manager()->AddAdditionalPartAction(string $sActionName, $mCallbak) : self
 	$this->Manager()->RunAdditionalPart(string $sActionName, array $aParts = array()) : bool
 	$this->Manager()->AddProcessTemplateAction(string $sName, string $sPlace, string $sHtml, bool $bPrepend = false) : self
-	$this->Manager()->AddAdditionalJsonAction(string $sActionName, $mCallback) : self
+	$this->Manager()->AddAdditionalJsonAction(string $sActionName, $mCallback, bool $bPublic = false) : self
 	$this->Manager()->HasAdditionalJson(string $sActionName) : bool
 	$this->Manager()->RunAdditionalJson(string $sActionName)
 	$this->Manager()->JsonResponseHelper(string $sFunctionName, $mData) : array

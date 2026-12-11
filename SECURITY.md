@@ -54,6 +54,15 @@ Reports will be analyzed and fixed as fast as possible. Disclosure is planned to
   one hostname per instance.
 - The Nextcloud integration runs inside Nextcloud's origin by design, so this
   advice applies to the Nextcloud installation.
+- Some plugins let anyone on the internet have a logged-in session:
+  `auto-domain-grab` (with a catch-all domain, anyone who runs a mail server
+  for their own domain logs in with it), `demo-account`, and
+  `login-autoconfig` with `*` under Domains (it then sets up a domain for
+  whatever address is typed in).
+  Everything a logged-in user can reach then needs no account on the site,
+  such as server-side requests to the addresses a user gives (address book
+  and calendar sync, the image proxy). Enable them only where that is
+  intended.
 
 ## Upgrade path
 

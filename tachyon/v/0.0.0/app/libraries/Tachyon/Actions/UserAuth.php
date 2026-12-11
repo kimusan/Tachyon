@@ -510,6 +510,12 @@ trait UserAuth
 				Utils::ClearSession($this->StorageProvider(), $oMainAccount, $sSessionToken);
 			}
 			Cookies::clear(Utils::SESSION_TOKEN);
+			// The rest of this request has no account either (the Nextcloud app
+			// logs out another user's session and then logs in)
+			if ($oMainAccount) {
+				$this->oMainAuthAccount = null;
+				$this->oAdditionalAuthAccount = null;
+			}
 		}
 		Cookies::clear(self::AUTH_ADDITIONAL_TOKEN_KEY);
 		$bMain && Cookies::clear(self::AUTH_SPEC_TOKEN_KEY);

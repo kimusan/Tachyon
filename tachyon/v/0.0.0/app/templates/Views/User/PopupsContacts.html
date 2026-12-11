@@ -141,8 +141,8 @@
 					<div class="control-group">
 						<label class="iconsize24 icon-image" data-i18n="[title]CONTACTS/ADD_MENU_PHOTO"></label>
 						<div class="contact-photo">
-							<img data-bind="visible: photo, attr: { src: photo }" alt="">
-							<span data-bind="visible: !photo()" data-i18n="CONTACTS/PHOTO_NONE"></span>
+							<img data-bind="visible: photoSrc, attr: { src: photoSrc }" alt="">
+							<span data-bind="visible: !photoSrc()" data-i18n="CONTACTS/PHOTO_NONE"></span>
 							<div data-bind="visible: !readOnly()">
 								<input type="file" accept="image/*" id="contact-photo-input"
 									data-bind="event: { change: $root.choosePhoto.bind($root) }">

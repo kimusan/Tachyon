@@ -79,8 +79,9 @@ class TachyonHelper
 
 		try {
 			$oActions = \Tachyon\Api::Actions();
+			$user = Server::get(IUserSession::class)->getUser();
+			$user && static::bindSessionToUser($oActions, $user->getUID());
 			if (isset($_GET[$oConfig->Get('security', 'admin_panel_key', 'admin')])) {
-				$user = Server::get(IUserSession::class)->getUser();
 				if ($oConfig->Get('security', 'allow_admin_panel', true)
 				&& $user
 				&& Server::get(IGroupManager::class)->isAdmin($user->getUID())
@@ -116,12 +117,9 @@ class TachyonHelper
 					$isOIDC = \str_starts_with($aCredentials[2], 'oidc_login|');
 					try {
 						$ocSession = Server::get(ISession::class);
-						$oAccount = $oActions->LoginProcess($aCredentials[1], $aCredentials[2]);
-						if (!$isOIDC && $oAccount
-						 && $oConfig->Get('login', 'sign_me_auto', \Tachyon\Enumerations\SignMeType::DefaultOff->value) === \Tachyon\Enumerations\SignMeType::DefaultOn->value
-						) {
-							$oActions->SetSignMeToken($oAccount);
-						}
+						// No remember-me: Nextcloud's own session decides how long
+						// this lasts, and the next visit logs in again anyway
+						$oActions->LoginProcess($aCredentials[1], $aCredentials[2]);
 					} catch (\Throwable $e) {
 						// Login failure, reset password to prevent more attempts
 						if (!$isOIDC) {
@@ -147,6 +145,24 @@ class TachyonHelper
 			}
 		} catch (\Throwable $e) {
 			// Ignore login failure
+		}
+	}
+
+	/**
+	 * A Tachyon session, and its remember-me cookie, outlive the Nextcloud
+	 * session they were made in. A Nextcloud session that ran out, or a browser
+	 * closed without logging out, left them to whoever logged in to Nextcloud
+	 * next on that browser, who then got the previous user's mailbox. A cookie
+	 * now records whose they are, and anyone else's are ended first, the admin
+	 * panel session included.
+	 */
+	private static function bindSessionToUser(\Tachyon\Actions $oActions, string $sUID) : void
+	{
+		$sMark = \hash_hmac('sha256', 'nextcloud-uid:' . $sUID, APP_SALT);
+		if (!\hash_equals($sMark, (string) \Tachyon\Util\Cookies::get('smncuid'))) {
+			$oActions->DoLogout();
+			\Tachyon\Util\Cookies::clear('smadmin');
+			\Tachyon\Util\Cookies::set('smncuid', $sMark);
 		}
 	}
 

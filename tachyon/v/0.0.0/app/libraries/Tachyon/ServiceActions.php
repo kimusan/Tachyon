@@ -150,6 +150,7 @@ class ServiceActions
 				$this->Plugins()->RunHook("json.before-{$sAction}");
 				$aResponse = $this->oActions->{$sMethodName}();
 			} else if ($this->Plugins()->HasAdditionalJson($sMethodName)) {
+				$this->Plugins()->RequireJsonSession($sMethodName);
 				$this->Plugins()->RunHook("json.before-{$sAction}");
 				$aResponse = $this->Plugins()->RunAdditionalJson($sMethodName);
 			}

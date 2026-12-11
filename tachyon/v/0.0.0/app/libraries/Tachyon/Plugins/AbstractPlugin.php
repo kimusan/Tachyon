@@ -201,10 +201,15 @@ abstract class AbstractPlugin
 		return $this;
 	}
 
-	final protected function addJsonHook(string $sActionName, string $sFunctionName = '') : self
+	/**
+	 * Plugin JSON actions need a logged-in session (an admin session through
+	 * the admin panel). $bPublic lets one run without, for login flows; it
+	 * then has to check everything itself.
+	 */
+	final protected function addJsonHook(string $sActionName, string $sFunctionName = '', bool $bPublic = false) : self
 	{
 		if ($this->oPluginManager) {
-			$this->oPluginManager->AddAdditionalJsonAction($sActionName, array($this, $sFunctionName ?: $sActionName));
+			$this->oPluginManager->AddAdditionalJsonAction($sActionName, array($this, $sFunctionName ?: $sActionName), $bPublic);
 		}
 
 		return $this;
