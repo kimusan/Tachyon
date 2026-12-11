@@ -74,9 +74,17 @@ class Cookies
 	public static function getSecure(string $sName)
 	{
 		$sValue = static::get($sName);
-		return null === $sValue
-			? null
-			: Crypt::DecryptFromJSON(\MailSo\Base\Utils::UrlSafeBase64Decode($sValue), null, true);
+		if (null === $sValue) {
+			return null;
+		}
+		try {
+			return Crypt::DecryptFromJSON(\MailSo\Base\Utils::UrlSafeBase64Decode($sValue), null, true);
+		} catch (\JsonException $e) {
+			// A garbled cookie threw on every request, and nothing cleared it
+			Log::notice('Cookies', "{$sName}: unreadable, cleared");
+			static::clear($sName);
+			return null;
+		}
 	}
 
 	public static function setSecure(string $sName, $data): void
