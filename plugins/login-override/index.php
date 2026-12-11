@@ -36,17 +36,17 @@ class LoginOverridePlugin extends \Tachyon\Plugins\AbstractPlugin
 
 	public function MapImapCredentials(\Tachyon\Model\Account $oAccount, \MailSo\Imap\ImapClient $oSmtpClient, \MailSo\Imap\Settings $oSettings)
 	{
-		static::MapCredentials($oAccount, $oSettings, $this->Config()->getDecrypted('plugin', 'imap_mapping', ''));
+		// The IMAP login is what checks the password typed at login: never replace it
+		static::MapCredentials($oAccount->Email(), $oSettings, $this->Config()->getDecrypted('plugin', 'imap_mapping', ''), false);
 	}
 
 	public function MapSmtpCredentials(\Tachyon\Model\Account $oAccount, \MailSo\Smtp\SmtpClient $oSmtpClient, \MailSo\Smtp\Settings $oSettings)
 	{
-		static::MapCredentials($oAccount, $oSettings, $this->Config()->getDecrypted('plugin', 'smtp_mapping', ''));
+		static::MapCredentials($oAccount->Email(), $oSettings, $this->Config()->getDecrypted('plugin', 'smtp_mapping', ''), true);
 	}
 
-	private static function MapCredentials(\Tachyon\Model\Account $oAccount, \MailSo\Net\ConnectSettings $oSettings, string $sMapping)
+	private static function MapCredentials(string $sEmail, \MailSo\Net\ConnectSettings $oSettings, string $sMapping, bool $bPassword)
 	{
-		$sEmail = $oAccount->Email();
 		$aList = \preg_split('/\\R/', \trim($sMapping));
 		foreach ($aList as $line) {
 			$line = \explode(':', $line, 3);
@@ -55,7 +55,11 @@ class LoginOverridePlugin extends \Tachyon\Plugins\AbstractPlugin
 					$oSettings->username = $line[1];
 				}
 				if (!empty($line[2])) {
-					$oSettings->passphrase = $line[2];
+					if ($bPassword) {
+						$oSettings->passphrase = $line[2];
+					} else {
+						\Tachyon\Util\Log::warning('login-override', "IMAP mapping for {$sEmail}: password ignored, the one typed at login is used");
+					}
 				}
 				break;
 			}
@@ -74,8 +78,8 @@ class LoginOverridePlugin extends \Tachyon\Plugins\AbstractPlugin
 			\Tachyon\Plugins\Property::NewInstance('imap_mapping')
 				->SetLabel('IMAP mapping')
 				->SetType(\Tachyon\Enumerations\PluginPropertyType::STRING_TEXT)
-				->SetDescription('Each line as email:loginname:password, loginname or password may be empty to use default')
-				->SetDefaultValue('user@example.com:user1:password1')
+				->SetDescription('Each line as email:loginname. A password after another colon is ignored: the password typed at login is used, so the IMAP server still checks it')
+				->SetDefaultValue('user@example.com:user1')
 				->SetEncrypted(),
 			\Tachyon\Plugins\Property::NewInstance('smtp_mapping')
 				->SetLabel('SMTP mapping')
