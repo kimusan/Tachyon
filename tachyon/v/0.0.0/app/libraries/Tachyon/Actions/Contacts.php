@@ -20,7 +20,18 @@ trait Contacts
 				}
 				if ($oAccount && $oDriver) {
 					$oDriver->SetEmail($this->GetMainEmail($oAccount));
-					$oDriver->setDAVClientConfig($this->getContactsSyncData($oAccount));
+					try {
+						$oDriver->setDAVClientConfig($this->getContactsSyncData($oAccount));
+					} catch (ClientException $e) {
+						if (\Tachyon\Notifications::CryptKeyError !== $e->getCode()) {
+							throw $e;
+						}
+						// Only the sync password needs the key: the address book is
+						// shown, and sync waits until the key is unlocked again
+						// (DoContactsSync asks for that)
+						\Tachyon\Util\LOG::notice('AddressBook', 'CardDAV sync is off while the CryptKey is locked');
+						$oDriver->setDAVClientConfig(null);
+					}
 				}
 			} catch (\Throwable $e) {
 				\Tachyon\Util\LOG::error('AddressBook', $e->getMessage()."\n".$e->getTraceAsString());
@@ -127,6 +138,9 @@ trait Contacts
 			throw new ClientException(\Tachyon\Notifications::ContactsSyncError, null, 'No AddressBookProvider');
 		}
 		$this->requireDavSync('contacts');
+		// With the CryptKey locked this throws CryptKeyError, which asks the
+		// user to unlock it; the provider above just leaves sync off
+		$this->getContactsSyncData($oAccount);
 		\ignore_user_abort(true);
 		\Tachyon\Util\HTTP\Stream::start(/*$binary = false*/);
 		\Tachyon\Util\HTTP\Stream::JSON(['messsage'=>'start']);
