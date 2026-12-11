@@ -145,10 +145,9 @@ keyUsage = nonRepudiation, digitalSignature, keyEncipherment
 extendedKeyUsage = clientAuth, emailProtection
 subjectAltName = email:copy
 
-[ tachyon_ca ]
-basicConstraints = critical,CA:true
+[ tachyon_cert ]
+basicConstraints = critical,CA:false
 keyUsage = nonRepudiation, digitalSignature, keyEncipherment
 extendedKeyUsage = clientAuth, emailProtection
 subjectAltName = email:copy
 subjectKeyIdentifier = hash
-authorityKeyIdentifier = keyid:always,issuer

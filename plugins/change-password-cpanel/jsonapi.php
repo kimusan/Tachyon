@@ -66,6 +66,10 @@ class jsonapi
 	// The HTTP Client to use
 	private string $http_client = 'curl';
 
+	// Check the server's certificate, against $ca_bundle (file or directory) when given
+	private bool $verify_tls    = true;
+	private string $ca_bundle   = '';
+
 	public function __construct(string $host, ?string $user = null, ?string $password = null )
 	{
 		if ( ( $user != null ) && ( \strlen( $user ) < 9 ) ) {
@@ -87,6 +91,12 @@ class jsonapi
 			throw new \Exception('allow_url_fopen and curl are neither available in this PHP configuration');
 		}
 
+	}
+
+	public function set_tls_verification( bool $verify, string $ca_bundle = '' )
+	{
+		$this->verify_tls = $verify;
+		$this->ca_bundle = $ca_bundle;
 	}
 
 	public function set_debug( bool $debug = true )
@@ -267,11 +277,9 @@ class jsonapi
 	private function curl_query( $url, $postdata, $authstr )
 	{
 		$curl = \curl_init();
-		\curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, 0);
+		\curl_setopt_array($curl, $this->curl_tls_options());
 		// Return contents of transfer on curl_exec
 		\curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
-		// Allow self-signed certs
-		\curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 0);
 		// Set the URL
 		\curl_setopt($curl, CURLOPT_URL, $url);
 		// Increase buffer size to avoid "funny output" exception
@@ -295,6 +303,19 @@ class jsonapi
 		return $result;
 	}
 
+	// The request carries the user's old and new password
+	private function curl_tls_options() : array
+	{
+		$options = [
+			CURLOPT_SSL_VERIFYPEER => $this->verify_tls,
+			CURLOPT_SSL_VERIFYHOST => $this->verify_tls ? 2 : 0,
+		];
+		if ($this->verify_tls && $this->ca_bundle) {
+			$options[\is_dir($this->ca_bundle) ? CURLOPT_CAPATH : CURLOPT_CAINFO] = $this->ca_bundle;
+		}
+		return $options;
+	}
+
 	private function fopen_query( $url, $postdata, $authstr )
 	{
 		if ( !(ini_get('allow_url_fopen') ) ) {
@@ -302,8 +323,11 @@ class jsonapi
 		}
 
 		$opts = array(
+			'ssl' => array(
+				'verify_peer' => $this->verify_tls,
+				'verify_peer_name' => $this->verify_tls,
+			) + ($this->ca_bundle ? array((\is_dir($this->ca_bundle) ? 'capath' : 'cafile') => $this->ca_bundle) : array()),
 			'http' => array(
-				'allow_self_signed' => true,
 				'method' => 'POST',
 				'header' => $authstr .
 					"Content-Type: application/x-www-form-urlencoded\r\n" .

@@ -138,6 +138,29 @@ class Client
     protected $curl_options = array();
 
     /**
+     * The token endpoint gets the client secret and hands out tokens, so its
+     * certificate is always checked, whatever [ssl] verify_certificate says:
+     * against the given file, else [ssl] cafile or capath, else the system's CAs
+     */
+    protected function tlsOptions()
+    {
+        $options = array(
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+        );
+        $bundle = (string) $this->certificate_file;
+        if ('' === $bundle && \defined('APP_PRIVATE_DATA')) {
+            $config = \Tachyon\Api::Config();
+            $bundle = \trim((string) $config->Get('ssl', 'cafile', ''))
+                ?: \trim((string) $config->Get('ssl', 'capath', ''));
+        }
+        if ('' !== $bundle) {
+            $options[\is_dir($bundle) ? CURLOPT_CAPATH : CURLOPT_CAINFO] = $bundle;
+        }
+        return $options;
+    }
+
+    /**
      * Construct
      *
      * @param string $client_id Client ID
@@ -453,16 +476,7 @@ class Client
 
         $ch = curl_init();
         curl_setopt_array($ch, $curl_options);
-        // https handling
-        if (!empty($this->certificate_file)) {
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
-            curl_setopt($ch, CURLOPT_CAINFO, $this->certificate_file);
-        } else {
-            // bypass ssl verification
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);
-        }
+        curl_setopt_array($ch, $this->tlsOptions());
         if (!empty($this->curl_options)) {
             curl_setopt_array($ch, $this->curl_options);
         }

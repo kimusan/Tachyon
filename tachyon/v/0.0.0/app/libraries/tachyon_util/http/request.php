@@ -18,7 +18,8 @@ abstract class Request
 		$max_response_kb = 1024,
 		$user_agent,
 		$max_redirects = 0,
-		$verify_peer = false,
+		// Check the server's certificate; factory() applies [ssl] verify_certificate
+		$verify_peer = true,
 		$proxy = null,
 		$proxy_auth = null,
 		// When true, refuse to fetch URLs whose host resolves to a
@@ -48,10 +49,32 @@ abstract class Request
 
 	public static function factory(string $type = 'curl')
 	{
-		if ('curl' === $type && \function_exists('curl_init')) {
-			return new Request\CURL();
+		$oRequest = ('curl' === $type && \function_exists('curl_init'))
+			? new Request\CURL()
+			: new Request\Socket();
+		\defined('APP_PRIVATE_DATA') && $oRequest->applySslConfig(\Tachyon\Api::Config());
+		return $oRequest;
+	}
+
+	/**
+	 * Apply the [ssl] section, so outgoing HTTPS checks certificates the way
+	 * IMAP, SMTP and Sieve do through MailSo\Net\SSLContext: verify_certificate
+	 * turns checking off for the whole install, cafile or capath name the CAs
+	 * to trust instead of the system's. A bundle turns checking on whatever
+	 * verify_certificate says, since both transports compute it as
+	 * verify_peer || ca_bundle. allow_self_signed has no curl equivalent, so
+	 * point cafile at the certificate itself for a self-signed server.
+	 */
+	public function applySslConfig(object $oConfig) : void
+	{
+		$this->verify_peer = !!$oConfig->Get('ssl', 'verify_certificate', true);
+		// cafile first, then capath. ca_bundle carries either and each transport
+		// works out which one it was handed.
+		$sBundle = \trim((string) $oConfig->Get('ssl', 'cafile', ''))
+			?: \trim((string) $oConfig->Get('ssl', 'capath', ''));
+		if ('' !== $sBundle) {
+			$this->setCABundleFile($sBundle);
 		}
-		return new Request\Socket();
 	}
 
 	function __construct()
