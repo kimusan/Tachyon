@@ -245,6 +245,8 @@ class MimePart {
 	}
 }
 
+const isDetachedSignature = mimeType => /^application\/(x-)?(pkcs7|pgp)-signature$/i.test(mimeType || '');
+
 export class ComposePopupView extends AbstractViewPopup {
 	constructor() {
 		super('Compose');
@@ -1468,7 +1470,8 @@ export class ComposePopupView extends AbstractViewPopup {
 			if (reply || [ComposeType.Forward, ComposeType.Draft, ComposeType.EditAsNew].includes(type)) {
 				// item instanceof AttachmentModel
 				message.attachments.forEach(item => {
-					if (!reply || item.isLinked()) {
+					// The original's detached signature signs the original, not this
+					if ((!reply || item.isLinked()) && !isDetachedSignature(item.mimeType)) {
 						const attachment = new ComposeAttachmentModel(
 							item.download,
 							item.fileName,
