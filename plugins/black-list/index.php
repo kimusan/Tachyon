@@ -4,15 +4,29 @@ class BlackListPlugin extends \Tachyon\Plugins\AbstractPlugin
 {
 	const
 		NAME = 'Blacklist',
-		VERSION = '2.2',
-		RELEASE = '2024-03-04',
+		VERSION = '2.3',
+		RELEASE = '2026-12-10',
 		REQUIRED = '2.5.0',
 		CATEGORY = 'Login',
 		DESCRIPTION = 'Simple blacklist extension (with wildcard and exceptions functionality).';
 
 	public function Init() : void
 	{
-		$this->addHook('login.credentials.step-1', 'FilterLoginCredentials');
+		// On the account rather than the typed login: that is the address after
+		// the default domain is added and login plugins have mapped it, and it
+		// is checked again whenever a session is resumed, so a listing takes
+		// effect at once. On the typed login, "user" got past "*@example.com"
+		// with example.com as the default domain.
+		$this->addHook('filter.account', 'FilterAccount');
+	}
+
+	/**
+	 * @throws \Tachyon\Exceptions\ClientException
+	 */
+	public function FilterAccount(\Tachyon\Model\Account $oAccount)
+	{
+		$sEmail = $oAccount->Email();
+		$this->FilterLoginCredentials($sEmail);
 	}
 
 	/**

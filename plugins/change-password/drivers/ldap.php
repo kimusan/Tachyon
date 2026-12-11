@@ -57,21 +57,33 @@ class ChangePasswordDriverLDAP
 		);
 	}
 
+	/**
+	 * The user's DN from the configured format. The values are escaped for a
+	 * DN: a login or address with a comma, plus sign or equals sign in it
+	 * named another entry than the user's own.
+	 */
+	public function userDn(\Tachyon\Model\Account $oAccount) : string
+	{
+		$fEscape = fn ($v) => \ldap_escape((string) $v, '', \LDAP_ESCAPE_DN);
+		$sDomain = \MailSo\Base\Utils::getEmailAddressDomain($oAccount->Email());
+		$mGecos = \function_exists('posix_getpwnam') ? \posix_getpwnam($oAccount->IncLogin()) : '';
+		return \strtr($this->sUserDnFormat, array(
+			'{domain}' => $fEscape($sDomain),
+			'{domain:dc}' => 'dc='.\implode(',dc=', \array_map($fEscape, \explode('.', $sDomain))),
+			'{email}' => $fEscape($oAccount->Email()),
+			'{email:user}' => $fEscape(\MailSo\Base\Utils::getEmailAddressLocalPart($oAccount->Email())),
+			'{email:domain}' => $fEscape($sDomain),
+			'{login}' => $fEscape($oAccount->IncLogin()),
+			'{imap:login}' => $fEscape($oAccount->IncLogin()),
+			'{imap:host}' => $fEscape($oAccount->Domain()->ImapSettings()->host),
+			'{imap:port}' => $fEscape($oAccount->Domain()->ImapSettings()->port),
+			'{gecos}' => $fEscape(\is_array($mGecos) ? ($mGecos['gecos'] ?? '') : '')
+		));
+	}
+
 	public function ChangePassword(\Tachyon\Model\Account $oAccount, SensitiveString $oPrevPassword, SensitiveString $oNewPassword) : bool
 	{
-		$sDomain = \MailSo\Base\Utils::getEmailAddressDomain($oAccount->Email());
-		$sUserDn = \strtr($this->sUserDnFormat, array(
-			'{domain}' => $sDomain,
-			'{domain:dc}' => 'dc='.\strtr($sDomain, array('.' => ',dc=')),
-			'{email}' => $oAccount->Email(),
-			'{email:user}' => \MailSo\Base\Utils::getEmailAddressLocalPart($oAccount->Email()),
-			'{email:domain}' => $sDomain,
-			'{login}' => $oAccount->IncLogin(),
-			'{imap:login}' => $oAccount->IncLogin(),
-			'{imap:host}' => $oAccount->Domain()->ImapSettings()->host,
-			'{imap:port}' => $oAccount->Domain()->ImapSettings()->port,
-			'{gecos}' => \function_exists('posix_getpwnam') ? \posix_getpwnam($oAccount->IncLogin()) : ''
-		));
+		$sUserDn = $this->userDn($oAccount);
 
 		$oCon = \ldap_connect($this->sLdapUri);
 		if (!$oCon) {

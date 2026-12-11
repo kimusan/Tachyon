@@ -14,8 +14,8 @@ class LoginOAuth2Plugin extends \Tachyon\Plugins\AbstractPlugin
 {
 	const
 		NAME     = 'OAuth2',
-		VERSION  = '2.2',
-		RELEASE  = '2026-11-21',
+		VERSION  = '2.3',
+		RELEASE  = '2026-12-10',
 		REQUIRED = '2.36.1',
 		CATEGORY = 'Login',
 		DESCRIPTION = 'IMAP, Sieve & SMTP login using RFC 7628 OAuth2, for any provider';
@@ -365,6 +365,16 @@ class LoginOAuth2Plugin extends \Tachyon\Plugins\AbstractPlugin
 		$aInfo = $aInfo['result'];
 		if (!\is_array($aInfo)) {
 			throw new \RuntimeException('Userinfo did not return an object');
+		}
+
+		// An address the provider says it has not verified is whatever the user
+		// typed into their profile there, someone else's included. Refused
+		// rather than passed over, so a self-chosen user name below does not
+		// stand in for it.
+		if (isset($aInfo['email']) && \array_key_exists('email_verified', $aInfo)
+		 && !\filter_var($aInfo['email_verified'], \FILTER_VALIDATE_BOOLEAN)
+		) {
+			throw new \RuntimeException('Userinfo says the email address is not verified');
 		}
 
 		$sEmail = '';

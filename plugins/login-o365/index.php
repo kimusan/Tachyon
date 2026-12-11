@@ -29,8 +29,8 @@ class LoginO365Plugin extends \Tachyon\Plugins\AbstractPlugin
 {
 	const
 		NAME     = 'Office365/Outlook OAuth2',
-		VERSION  = '0.7',
-		RELEASE  = '2026-11-21',
+		VERSION  = '0.8',
+		RELEASE  = '2026-12-10',
 		REQUIRED = '2.36.1',
 		CATEGORY = 'Login',
 		DESCRIPTION = 'Office365/Outlook IMAP, Sieve & SMTP login using RFC 7628 OAuth2';
@@ -174,15 +174,7 @@ class LoginO365Plugin extends \Tachyon\Plugins\AbstractPlugin
 				throw new \RuntimeException('Cannot decode id_token payload');
 			}
 
-			$email = $claims['email'] ?? ($claims['preferred_username'] ?? ($claims['upn'] ?? ''));
-			$sub = $claims['sub'] ?? '';
-
-			if ($sub === '') {
-				throw new \RuntimeException('unknown id from id_token');
-			}
-			if ($email === '') {
-				throw new \RuntimeException('unknown email address from id_token');
-			}
+			[$email, $sub] = $this->identityFromClaims($claims);
 
 			if (!$this->isSupportedEmail(\strtolower($email))) {
 				throw new \RuntimeException('Unsupported email domain for this plugin');
@@ -263,7 +255,12 @@ class LoginO365Plugin extends \Tachyon\Plugins\AbstractPlugin
 				->SetLabel('Allow any domain (not only outlook.com/hotmail.com/live.com)')
 				->SetType(\Tachyon\Enumerations\PluginPropertyType::BOOL)
 				->SetDefaultValue(false)
-				->SetAllowedInJs()
+				->SetAllowedInJs(),
+			\Tachyon\Plugins\Property::NewInstance('allowed_tenants')
+				->SetLabel('Allowed tenants')
+				->SetType(\Tachyon\Enumerations\PluginPropertyType::STRING)
+				->SetDescription('Tenant IDs whose users may log in, space separated; empty allows every tenant the "Tenant" setting does. Recommended with "common" or "organizations" and any domain allowed')
+				->SetDefaultValue('')
 		];
 	}
 
@@ -355,6 +352,52 @@ class LoginO365Plugin extends \Tachyon\Plugins\AbstractPlugin
 
 		return null;
 	}
+
+	/**
+	 * The address and id the login is made with, from the id_token's claims.
+	 *
+	 * In a work or school tenant the email claim is a user attribute the
+	 * tenant's admins set, verified by no one: any tenant could issue an
+	 * id_token with someone else's address in it ("nOAuth"). It is only taken
+	 * when Microsoft says the domain is verified (the optional claim xms_edov)
+	 * or when it is the user's sign-in name anyway; personal accounts' email
+	 * is Microsoft's own. Tokens from tenants not listed in allowed_tenants
+	 * are refused when that list is set.
+	 *
+	 * @return array{0: string, 1: string}
+	 */
+	protected function identityFromClaims(array $claims) : array
+	{
+		$sub = (string) ($claims['sub'] ?? '');
+		if ($sub === '') {
+			throw new \RuntimeException('unknown id from id_token');
+		}
+
+		$tid = \strtolower((string) ($claims['tid'] ?? ''));
+		$aTenants = \array_filter(\preg_split('/[\s,;]+/', \strtolower(\trim((string) $this->Config()->Get('plugin', 'allowed_tenants', '')))));
+		if ($aTenants && !\in_array($tid, $aTenants, true)) {
+			throw new \RuntimeException("id_token from tenant {$tid}, which is not in allowed_tenants");
+		}
+
+		$signIn = (string) ($claims['preferred_username'] ?? ($claims['upn'] ?? ''));
+		$email = (string) ($claims['email'] ?? '');
+		if ($email !== ''
+		 && self::CONSUMER_TENANT !== $tid
+		 && empty($claims['xms_edov'])
+		 && \strcasecmp($email, $signIn)
+		) {
+			throw new \RuntimeException('the id_token\'s email claim is not verified and differs from the sign-in name;'
+				. ' add the optional claim xms_edov to the app registration if the domain is verified');
+		}
+		$email = $email ?: $signIn;
+		if ($email === '') {
+			throw new \RuntimeException('unknown email address from id_token');
+		}
+		return [$email, $sub];
+	}
+
+	/** Personal Microsoft accounts all sign in through this tenant */
+	const CONSUMER_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad';
 
 	private function decodeJwtPayload(string $jwt) : ?array
 	{
