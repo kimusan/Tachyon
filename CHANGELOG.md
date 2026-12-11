@@ -1,3 +1,19 @@
+## 4.9.0 - unreleased
+
+### Before you update
+- **Outgoing HTTPS checks certificates.** The image proxy, avatars, HIBP, keyservers, reCAPTCHA, DeepL, phishing-guard, the Hestia and cPanel password drivers and the OAuth2 token exchange now refuse a server whose certificate no trusted CA vouches for. A panel or identity provider with a self-signed or private-CA certificate needs `[ssl] cafile` pointing at its CA or certificate. `[ssl] verify_certificate = Off` still works, but turns checking off for IMAP, SMTP and Sieve too
+- **`[ssl] cafile` and `capath` now apply to all outgoing HTTPS,** not only mail and DAV, and they replace the system's CAs. A file holding only a private CA breaks fetches from public hosts, so use a bundle that includes the system CAs
+- **The OAuth2 client always checks the provider's certificate,** even with `verify_certificate` off: against `[ssl] cafile`/`capath` when set, otherwise the system's CAs
+- **S/MIME certificates made with "Create self-signed" before this release** stay as they were, issued by the old shipped CA and marked as a CA. Create them again to get a real self-signed certificate
+
+### Security
+- **No certificate checks on outgoing HTTPS.** HTTP requests skipped certificate checks by default, the bundled OAuth2 client skipped them unless given a certificate file, and the cPanel driver sent the old and new password without them. Anyone between Tachyon and those servers could read or change the traffic, including the OAuth2 client secret and tokens. They now follow the `[ssl]` section like mail does. change-password-cpanel 2.37. By @Alphix (#249)
+- **S/MIME: a CA key in the code tree.** "Create self-signed" signed every user's certificate with a CA whose private key shipped with Tachyon, so anyone could issue certificates under the same CA. The certificates are now signed with their own key and are not CAs; the CA certificate and key are gone. By @Alphix (#249)
+- **GnuPG: links in the shared temp directory.** For a long storage path, Tachyon linked the user's GnuPG homedir from `<temp dir>/tachyon`, a directory another local user could create first. It is now used only when owned by the PHP user and closed to others, links pointing elsewhere are replaced, and otherwise the `~/.gnupg` fallback is used. By @Alphix (#249)
+
+### Changed
+- Removed the unused gpgsm wrapper. By @Alphix (#249)
+
 ## 4.8.3 - 2026-12-10
 
 Third release today, and the coffee machine has filed a complaint. @Alphix came back with three more holes, two of them already public through SnappyMail: the GnuPG actions let any logged-in user slip gpg an option of their choice, and proxy-auth believed the `Remote-User` header from anyone who sent one, because its safety check read a setting that does not exist. The third turned a backup restore into a way to install PHP of your own.
