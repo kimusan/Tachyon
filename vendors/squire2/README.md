@@ -15,6 +15,9 @@ Source: the `snappymail` branch of https://github.com/the-djmaze/Squire at
   in a table cell broke the table, so there it now leaves the text alone (#5)
 - `Editor.ts`: Enter with no block, and Shift+Enter at the end of a line,
   made no line in Firefox (#165)
+- `node/Category.ts`: INPUT and IFRAME are inline, as in fastmail's Squire.
+  The selection bookmarks are `<input>`s, so a list, quote or indent made
+  from a selection skipped its first and last lines
 
 To rebuild:
 
