@@ -54,6 +54,12 @@ class Identities extends AbstractProvider
 			$identities[] = $primaryIdentity;
 		}
 
+		// An additional account added with a name sends as that name until its
+		// identity gets one of its own
+		if ('' === $primaryIdentity->Name() && '' !== $account->Name()) {
+			$primaryIdentity->SetName($account->Name());
+		}
+
 		// Return only primary identity or all identities
 		return $allowMultipleIdentities ? $identities : [$primaryIdentity];
 	}
