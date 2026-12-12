@@ -23,6 +23,9 @@ $_ENV['TACHYON_INCLUDE_AS_API'] = true;
 require __DIR__ . '/../tachyon/v/0.0.0/include.php';
 
 $oActions = \Tachyon\Api::Actions();
+// Tachyon's logger catches uncaught exceptions and the script then ends
+// with status 0, so a failed check would pass: back to PHP's own handler
+\restore_exception_handler();
 $compile = (new ReflectionMethod($oActions, 'compileLogFileName'))->getClosure($oActions);
 
 foreach ([
