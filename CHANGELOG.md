@@ -38,6 +38,7 @@
 
 ### Changed
 - Removed the unused gpgsm wrapper. By @Alphix (#249)
+- Removed the HestiaCP integration (`integrations/hestiacp`). It came from SnappyMail and never worked: the install script aborted after a successful download, and Hestia only sets up webmail for the clients it ships templates for. The change-password-hestia plugin stays. By @Alphix (#258)
 
 ## 4.8.3 - 2026-12-10
 
