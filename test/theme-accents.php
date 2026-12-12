@@ -45,6 +45,9 @@ try {
 	$_ENV['TACHYON_INCLUDE_AS_API'] = true;
 	require "{$sRoot}/index.php";
 	$oActions = \Tachyon\Api::Actions();
+	// Tachyon's logger catches uncaught exceptions and the script then ends
+	// with status 0, so a failed check would pass: back to PHP's own handler
+	\restore_exception_handler();
 
 	$aCustom = $oActions->GetThemeAccents('AccentTest@custom');
 	check(['42', 'sea-1'] === array_map('strval', array_keys($aCustom['accents'] ?? [])),

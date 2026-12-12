@@ -546,13 +546,23 @@ class Actions
 					\trim($this->oConfig->Get('cache', 'path', '')) ?: APP_PRIVATE_DATA . 'cache'
 				);
 			}
-			$oDriver->setPrefix($sKey);
+			$oDriver->setPrefix(static::cachePrefix($sKey));
 
 			$this->aCachers[$sIndexKey]->SetDriver($oDriver);
 			$this->aCachers[$sIndexKey]->SetCacheIndex($this->oConfig->Get('cache', 'fast_cache_index', ''));
 		}
 
 		return $this->aCachers[$sIndexKey];
+	}
+
+	/**
+	 * The cache drivers keep only [a-zA-Z0-9_] of the prefix, so a.b@example.com
+	 * and a-b@example.com shared one cache. A hash of the exact address keeps
+	 * them apart.
+	 */
+	protected static function cachePrefix(string $sEmail): string
+	{
+		return '' === $sEmail ? '' : $sEmail . '_' . \substr(\sha1($sEmail), 0, 12);
 	}
 
 	public function Plugins(): Plugins\Manager

@@ -64,6 +64,35 @@ Reports will be analyzed and fixed as fast as possible. Disclosure is planned to
   and calendar sync, the image proxy). Enable them only where that is
   intended.
 
+### Password guessing
+
+Tachyon slows down password guessing, but does not limit requests:
+
+- A failed login waits `login.fault_delay` seconds (5 by default) before
+  the answer. Each request waits on its own, so parallel requests are not
+  slowed down by it.
+- With `logs.auth_logging` or `logs.auth_syslog`, failed logins are logged
+  with the client's address for fail2ban; filters and jails are in
+  `fail2ban/`. Both are off by default, and need the client's real address
+  (see above).
+- two-factor-auth refuses codes for 15 minutes after 5 wrong ones within 15
+  minutes.
+- The mail server checks every password, so its own failure delay and
+  fail2ban on its logs limit guessing as well.
+
+For a real limit, use the web server. All JSON actions, the login among
+them, go to the same URL, so a limit cannot single out logins: give the
+site a generous one per client address, for example in nginx
+
+```nginx
+limit_req_zone $binary_remote_addr zone=tachyon:10m rate=10r/s;
+# in the server block
+limit_req zone=tachyon burst=50 nodelay;
+```
+
+Behind a reverse proxy, restore the client's address first
+(`set_real_ip_from`), or the limit counts the proxy.
+
 ## Upgrade path
 
 Existing SnappyMail installations (2.x) can upgrade directly to Tachyon 4.x. The on-disk data format is backward compatible. PHP 8.2+ is required.

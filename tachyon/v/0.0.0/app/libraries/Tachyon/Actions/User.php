@@ -36,15 +36,10 @@ trait User
 	 */
 	public function DoLogin() : array
 	{
-		try {
-			$oAccount = $this->LoginProcess(
-				\MailSo\Base\Utils::Trim($this->GetActionParam('Email', '')),
-				new \Tachyon\Util\SensitiveString($this->GetActionParam('Password', ''))
-			);
-		} catch (\Throwable $oException) {
-			$this->loginErrorDelay();
-			throw $oException;
-		}
+		$oAccount = $this->LoginProcess(
+			\MailSo\Base\Utils::Trim($this->GetActionParam('Email', '')),
+			new \Tachyon\Util\SensitiveString($this->GetActionParam('Password', ''))
+		);
 
 		empty($this->GetActionParam('signMe', 0)) || $this->SetSignMeToken($oAccount);
 

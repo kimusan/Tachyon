@@ -1,0 +1,4 @@
+# Text files are stored with LF endings
+* text=auto eol=lf
+# Mail messages keep their CRLF line endings
+*.eml -text
