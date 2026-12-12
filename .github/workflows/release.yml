@@ -116,11 +116,10 @@ jobs:
           # matches the artifacts they just downloaded
           gpg --armor --export "${{ steps.gpg.outputs.fpr }}" > "$D/tachyon-archive-keyring.asc"
 
-      # The wiki and integrations/hestiacp/bin/v-add-sys-tachyon both fetch
-      # tachyon-latest.tar.gz from releases/latest/download, which 404s while
-      # every asset carries a version. Copies under stable names keep those
-      # working without an edit per release. The existing upload globs already
-      # match these, so no new entry is needed there.
+      # The wiki fetches tachyon-latest.tar.gz from releases/latest/download,
+      # which 404s while every asset carries a version. Copies under stable
+      # names keep that working without an edit per release. The existing
+      # upload globs already match these, so no new entry is needed there.
       - name: Provide stable "latest" filenames
         run: |
           V="${{ steps.version.outputs.version }}"
