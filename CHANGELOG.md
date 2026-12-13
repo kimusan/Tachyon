@@ -13,6 +13,8 @@
 - **login-override ignores a password in the IMAP mapping.** Users of a listed address log in with their own password, which the IMAP server checks; set it there if you relied on the mapping. The SMTP mapping is unchanged
 - **Address lists match whole and ignore case.** black-list, white-list, override-smtp-credentials, the change-password allowed addresses and wildcard domain names: `*@example.com` no longer matches `x@example.com.example.net`, so an entry that relied on matching part of an address needs a `*` there
 - **black-list and white-list check the account's final address,** after the default domain is added and login plugins have mapped it, and again when a session resumes, so listing an address ends its open sessions
+- **Caches start empty once** after the update, because cache keys now end with a hash of the exact address
+- **recaptcha counts failed logins per client address too,** not only per browser. Users behind one NAT or proxy share the count, so the captcha can show up for them sooner
 
 ### Security
 - **No certificate checks on outgoing HTTPS.** HTTP requests skipped certificate checks by default, the bundled OAuth2 client skipped them unless given a certificate file, and the cPanel driver sent the old and new password without them. Anyone between Tachyon and those servers could read or change the traffic, including the OAuth2 client secret and tokens. They now follow the `[ssl]` section like mail does. change-password-cpanel 2.37. By @Alphix (#249)
@@ -32,9 +34,14 @@
 - **mail-templates: unclean template HTML.** A template is a message in a folder, so whoever could put one there wrote HTML that went into the composer as is. It is now cleaned like a received message. mail-templates 0.4. By @Alphix (#255)
 - **deepl-translate** asks for a session in every action, also on cores before 4.9.0. deepl-translate 0.5. By @Alphix (#255)
 - **GnuPG: links in the shared temp directory.** For a long storage path, Tachyon linked the user's GnuPG homedir from `<temp dir>/tachyon`, a directory another local user could create first. It is now used only when owned by the PHP user and closed to others, links pointing elsewhere are replaced, and otherwise the `~/.gnupg` fallback is used. By @Alphix (#249, #253)
+- **Fast password guessing outside the login form.** Only the login form waited `login.fault_delay` after a failed login. login-external, login-http, login-remote, login-cpanel, proxy-auth, the SSO login and adding an additional account answered at once. Every failed login now waits. By @Alphix (#257)
+- **recaptcha: dropping cookies skipped the captcha.** Failed logins were counted per browser token, a cookie, so a client without cookies never reached the limit. They now count per client address as well. recaptcha 2.17. By @Alphix (#257)
+- **Similar addresses shared a cache.** The cache drivers keep only letters, digits and underscores of an account's prefix, so `a.b@`, `a-b@` and `a_b@example.com` used one cache, including thread maps and search results. By @Alphix (#257)
+- **An additional account's own SMTP password was sent encrypted.** It was never decrypted when the account was loaded, so SMTP got the ciphertext, and it was not cleared when the HMAC did not match. By @Alphix (#257)
 
 ### Fixed
 - PHP 8.5 logged a deprecation notice for `PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT` on every MySQL connection, in core and in the change-password PDO driver. They now use `Pdo\Mysql::ATTR_*` where it exists. Reported by @domoxs (#252)
+- An address book whose CryptKey was locked (sealed with an earlier password) came back empty without an error. It now shows with sync off, and a sync asks for the old password. By @Alphix (#257)
 
 ### Changed
 - Removed the unused gpgsm wrapper. By @Alphix (#249)
