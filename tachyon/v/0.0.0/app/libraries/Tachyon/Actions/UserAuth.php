@@ -139,74 +139,83 @@ trait UserAuth
 	}
 
 	/**
+	 * A failed login waits login.fault_delay seconds from the start of the
+	 * request, whoever called it: the login form, an additional account or a
+	 * plugin.
+	 *
 	 * @throws \Tachyon\Exceptions\ClientException
 	 */
 	public function LoginProcess(string $sEmail, SensitiveString $oPassword, bool $bMainAccount = true): Account
 	{
-		$aCredentials = $this->resolveLoginCredentials($sEmail, $oPassword);
-
-		if (!\str_contains($aCredentials['email'], '@') || !\strlen($oPassword)) {
-			throw new ClientException(Notifications::InvalidInputArgument);
-		}
-
-		$oDomain = $this->DomainProvider()->getByEmailAddress($aCredentials['email']);
-
-		// Keep only an SMTP user a plugin mapped. The one the domain's settings give is
-		// worked out again on every send, so a change to "Use short login" reaches an
-		// open session instead of waiting for the next login (#194).
-		if ($aCredentials['domain']
-		 && $aCredentials['smtpUser'] === $aCredentials['domain']->SmtpSettings()->fixUsername($aCredentials['email'])
-		) {
-			$aCredentials['smtpUser'] = '';
-		}
-
-		$oAccount = null;
 		try {
-			$oAccount = $bMainAccount ? new MainAccount : new AdditionalAccount;
-			$oAccount->setCredentials(
-				$aCredentials['domain'],
-				$aCredentials['email'],
-				$aCredentials['imapUser'],
-				$oPassword,
-				$aCredentials['smtpUser']
-//				,new SensitiveString($oPassword)
-			);
-			$this->Plugins()->RunHook('filter.account', array($oAccount));
-			if (!$oAccount) {
-				throw new ClientException(Notifications::AccountFilterError);
+			$aCredentials = $this->resolveLoginCredentials($sEmail, $oPassword);
+
+			if (!\str_contains($aCredentials['email'], '@') || !\strlen($oPassword)) {
+				throw new ClientException(Notifications::InvalidInputArgument);
 			}
+
+			$oDomain = $this->DomainProvider()->getByEmailAddress($aCredentials['email']);
+
+			// Keep only an SMTP user a plugin mapped. The one the domain's settings give is
+			// worked out again on every send, so a change to "Use short login" reaches an
+			// open session instead of waiting for the next login (#194).
+			if ($aCredentials['domain']
+			 && $aCredentials['smtpUser'] === $aCredentials['domain']->SmtpSettings()->fixUsername($aCredentials['email'])
+			) {
+				$aCredentials['smtpUser'] = '';
+			}
+
+			$oAccount = null;
+			try {
+				$oAccount = $bMainAccount ? new MainAccount : new AdditionalAccount;
+				$oAccount->setCredentials(
+					$aCredentials['domain'],
+					$aCredentials['email'],
+					$aCredentials['imapUser'],
+					$oPassword,
+					$aCredentials['smtpUser']
+	//				,new SensitiveString($oPassword)
+				);
+				$this->Plugins()->RunHook('filter.account', array($oAccount));
+				if (!$oAccount) {
+					throw new ClientException(Notifications::AccountFilterError);
+				}
+			} catch (\Throwable $oException) {
+				$this->LoggerAuthHelper($oAccount, $sEmail);
+				throw $oException;
+			}
+
+			$this->imapConnect($oAccount, true);
+
+			// Notice, so it lands one level below the default and can be had without
+			// the per-request info noise. There was no successful-login line at all
+			// before, which left level 5 showing nothing and level 6 showing
+			// everything (#163).
+			$this->logWrite($this->compileLogParams(
+				'Auth OK: ip={request:ip} user={imap:login}', $oAccount
+			), \LOG_NOTICE, 'LOGIN');
+
+			if ($bMainAccount) {
+				// The password is proven now, which is what the move checks with
+				$oAccount->migrateLegacyStorage();
+				// A new session for the new login, and the end of any earlier one,
+				// see Utils::RotateSessionToken()
+				Utils::RotateSessionToken($this->StorageProvider());
+				$this->StorageProvider()->Put($oAccount, StorageType::SESSION, Utils::GetSessionToken(), (string) \time());
+
+				// Must be here due to bug #1241
+				$this->SetMainAuthAccount($oAccount);
+				$this->Plugins()->RunHook('login.success', array($oAccount));
+
+				$this->SetAuthToken($oAccount);
+				$this->SetAdditionalAuthToken(null);
+			}
+
+			return $oAccount;
 		} catch (\Throwable $oException) {
-			$this->LoggerAuthHelper($oAccount, $sEmail);
+			$this->loginErrorDelay();
 			throw $oException;
 		}
-
-		$this->imapConnect($oAccount, true);
-
-		// Notice, so it lands one level below the default and can be had without
-		// the per-request info noise. There was no successful-login line at all
-		// before, which left level 5 showing nothing and level 6 showing
-		// everything (#163).
-		$this->logWrite($this->compileLogParams(
-			'Auth OK: ip={request:ip} user={imap:login}', $oAccount
-		), \LOG_NOTICE, 'LOGIN');
-
-		if ($bMainAccount) {
-			// The password is proven now, which is what the move checks with
-			$oAccount->migrateLegacyStorage();
-			// A new session for the new login, and the end of any earlier one,
-			// see Utils::RotateSessionToken()
-			Utils::RotateSessionToken($this->StorageProvider());
-			$this->StorageProvider()->Put($oAccount, StorageType::SESSION, Utils::GetSessionToken(), (string) \time());
-
-			// Must be here due to bug #1241
-			$this->SetMainAuthAccount($oAccount);
-			$this->Plugins()->RunHook('login.success', array($oAccount));
-
-			$this->SetAuthToken($oAccount);
-			$this->SetAdditionalAuthToken(null);
-		}
-
-		return $oAccount;
 	}
 
 	public function switchAccount(string $sEmail) : bool

@@ -1,0 +1,82 @@
+<?php
+
+// Run with: php test/contacts-cryptkey-locked.php
+// While the CryptKey is locked (sealed with an old password), reading the
+// CardDAV sync settings fails with CryptKeyError. AddressBookProvider() caught
+// it and dropped the whole address book, so the contacts list came back empty
+// without an error. The address book needs no key: it stays, only sync is off,
+// and a sync asks for the key (error 111) instead.
+namespace Tachyon\Util {
+	abstract class Log
+	{
+		public static function __callStatic(string $name, array $arguments) : void {}
+	}
+}
+
+namespace {
+	define('APP_VERSION', 'test');
+	spl_autoload_register(static function (string $class): void {
+		$base = dirname(__DIR__).'/tachyon/v/0.0.0/app/libraries/';
+		$file = str_starts_with($class, 'Tachyon\\Util\\')
+			? $base.'tachyon_util/'.strtolower(str_replace('\\', '/', substr($class, 13))).'.php'
+			: $base.str_replace('\\', '/', $class).'.php';
+		if (is_file($file)) {
+			require_once $file;
+		}
+	});
+
+	function check(bool $condition, string $message): void
+	{
+		if (!$condition) {
+			throw new RuntimeException($message);
+		}
+	}
+
+	class TestBook extends \Tachyon\Providers\AddressBook\PdoAddressBook
+	{
+		public ?array $dav = ['unset'];
+		public function __construct() {}
+		public function IsSupported() : bool { return true; }
+		public function SetEmail(string $sEmail) : bool { return true; }
+		public function setDAVClientConfig(?array $aConfig) { $this->dav = $aConfig; }
+	}
+
+	class TestActions extends \Tachyon\Actions
+	{
+		public TestBook $book;
+		public int $error = \Tachyon\Notifications::CryptKeyError;
+		public function __construct() { $this->book = new TestBook(); }
+		public function GetCapa(string $sName, ?\Tachyon\Model\Account $oAccount = null) : bool { return true; }
+		protected function fabrica(string $sName, ?\Tachyon\Model\Account $oAccount = null) { return $this->book; }
+		protected function GetMainEmail(\Tachyon\Model\Account $oAccount) { return 'user@example.com'; }
+		protected function getContactsSyncData(\Tachyon\Model\Account $oAccount) : ?array
+		{
+			throw new \Tachyon\Exceptions\ClientException($this->error);
+		}
+		public function getAccountFromToken(bool $bThrowExceptionOnFalse = true) : ?\Tachyon\Model\Account
+		{
+			return (new ReflectionClass(\Tachyon\Model\MainAccount::class))->newInstanceWithoutConstructor();
+		}
+		protected function requireDavSync(string $sSection) : void {}
+	}
+	$account = (new ReflectionClass(\Tachyon\Model\MainAccount::class))->newInstanceWithoutConstructor();
+
+	$actions = new TestActions();
+	$provider = $actions->AddressBookProvider($account);
+	check($provider->IsActive(), 'a locked CryptKey drops the address book');
+	check(null === $actions->book->dav, 'sync is not turned off while the CryptKey is locked');
+
+	try {
+		$actions->DoContactsSync();
+		check(false, 'a sync with a locked CryptKey does not ask for the key');
+	} catch (\Tachyon\Exceptions\ClientException $e) {
+		check(\Tachyon\Notifications::CryptKeyError === $e->getCode(), 'a sync with a locked CryptKey fails with '.$e->getCode().', not 111');
+	}
+
+	// Other errors still go the old way
+	$actions = new TestActions();
+	$actions->error = \Tachyon\Notifications::ContactsSyncError;
+	check(!$actions->AddressBookProvider($account)->IsActive(), 'another error keeps the address book');
+
+	echo "contacts-cryptkey-locked: ok\n";
+}

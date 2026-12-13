@@ -6,12 +6,12 @@ class RecaptchaPlugin extends \Tachyon\Plugins\AbstractPlugin
 		NAME     = 'reCaptcha',
 		AUTHOR   = 'Tachyon',
 		URL      = 'https://github.com/kimusan/Tachyon',
-		VERSION  = '2.16',
-		RELEASE  = '2024-03-12',
+		VERSION  = '2.17',
+		RELEASE  = '2026-12-11',
 		REQUIRED = '2.35.3',
 		CATEGORY = 'General',
 		LICENSE  = 'MIT',
-		DESCRIPTION = 'A CAPTCHA (v2) is a program that can generate and grade tests that humans can pass but current computer programs cannot. For example, humans can read distorted text as the one shown below, but current computer programs can\'t. More info at https://developers.google.com/recaptcha';
+		DESCRIPTION = 'A CAPTCHA (v2) is a program that can generate and grade tests that humans can pass but current computer programs cannot. For example, humans can read distorted text as the one shown below, but current computer programs can\'t. More info at https://developers.google.com/recaptcha. Only the login form asks for it: logins through login-external, login-http or SSO show no captcha.';
 
 	/**
 	 * @return void
@@ -42,16 +42,53 @@ class RecaptchaPlugin extends \Tachyon\Plugins\AbstractPlugin
 			\Tachyon\Plugins\Property::NewInstance('error_limit')->SetLabel('Limit')
 				->SetType(\Tachyon\Enumerations\PluginPropertyType::SELECTION)
 				->SetDefaultValue(array('0', 1, 2, 3, 4, 5))
-				->SetDescription('')
+				->SetDescription('Failed logins from one browser or client address before the captcha is shown; 0 = always')
 		);
 	}
 
-	/**
-	 * @return string
-	 */
-	private function getCaptchaCacherKey()
+	protected function cacher() : ?\MailSo\Cache\CacheClient
 	{
-		return 'CaptchaNew/Login/'.\Tachyon\Utils::GetConnectionToken();
+		$oCacher = $this->Manager()->Actions()->Cacher();
+		return $oCacher && $oCacher->IsInited() ? $oCacher : null;
+	}
+
+	protected function connectionToken() : string
+	{
+		return \Tachyon\Utils::GetConnectionToken();
+	}
+
+	protected function clientIp() : string
+	{
+		$oActions = $this->Manager()->Actions();
+		// ClientIp() (labs.http_trusted_proxies) since Tachyon 4.8.1
+		return \method_exists($oActions, 'ClientIp') ? $oActions->ClientIp() : $oActions->Http()->GetClientIp();
+	}
+
+	/**
+	 * Failed logins are counted per browser and per client address: a client
+	 * that drops its cookies gets a new browser token for every try.
+	 */
+	private function cacherKeys() : array
+	{
+		return array(
+			'CaptchaNew/Login/' . $this->connectionToken(),
+			'CaptchaNew/LoginIp/' . \sha1(\APP_SALT . $this->clientIp())
+		);
+	}
+
+	private function failures() : int
+	{
+		$iFailures = 0;
+		$oCacher = $this->cacher();
+		if ($oCacher) {
+			foreach ($this->cacherKeys() as $sKey) {
+				$sValue = $oCacher->Get($sKey);
+				if (\is_numeric($sValue)) {
+					$iFailures = \max($iFailures, (int) $sValue);
+				}
+			}
+		}
+		return $iFailures;
 	}
 
 	/**
@@ -59,14 +96,9 @@ class RecaptchaPlugin extends \Tachyon\Plugins\AbstractPlugin
 	 */
 	private function getLimit()
 	{
-		$iConfigLimit = $this->Config()->Get('plugin', 'error_limit', 0);
+		$iConfigLimit = (int) $this->Config()->Get('plugin', 'error_limit', 0);
 		if (0 < $iConfigLimit) {
-			$oCacher = $this->Manager()->Actions()->Cacher();
-			$sLimit = $oCacher && $oCacher->IsInited() ? $oCacher->Get($this->getCaptchaCacherKey()) : '0';
-
-			if (\is_numeric($sLimit)) {
-				$iConfigLimit -= (int) $sLimit;
-			}
+			$iConfigLimit -= $this->failures();
 		}
 
 		return $iConfigLimit;
@@ -101,7 +133,8 @@ class RecaptchaPlugin extends \Tachyon\Plugins\AbstractPlugin
 			}
 
 			if (!$bResult) {
-				$this->Manager()->Actions()->Logger()->Write('RecaptchaResponse:'.$sResult);
+				$oLogger = $this->Manager()->Actions()->Logger();
+				$oLogger && $oLogger->Write('RecaptchaResponse: ' . ($oResponse ? $oResponse->body : 'no answer'));
 				throw new \Tachyon\Exceptions\ClientException(105);
 			}
 		}
@@ -114,26 +147,20 @@ class RecaptchaPlugin extends \Tachyon\Plugins\AbstractPlugin
 	public function AfterLogin(array &$aResponse)
 	{
 		if (isset($aResponse['Result'])) {
-			$oCacher = $this->Manager()->Actions()->Cacher();
+			$oCacher = $this->cacher();
 			$iConfigLimit = (int) $this->Config()->Get('plugin', 'error_limit', 0);
 
-			$sKey = $this->getCaptchaCacherKey();
-
-			if (0 < $iConfigLimit && $oCacher && $oCacher->IsInited()) {
-				if (false === $aResponse['Result']) {
-					$iLimit = 0;
-					$sLimut = $oCacher->Get($sKey);
-					if (\is_numeric($sLimut)) {
-						$iLimit = (int) $sLimut;
+			if (0 < $iConfigLimit && $oCacher) {
+				foreach ($this->cacherKeys() as $sKey) {
+					if (false === $aResponse['Result']) {
+						$sValue = $oCacher->Get($sKey);
+						$oCacher->Set($sKey, (string) ((\is_numeric($sValue) ? (int) $sValue : 0) + 1));
+					} else {
+						$oCacher->Delete($sKey);
 					}
-
-					$oCacher->Set($sKey, ++$iLimit);
-
-					if ($iConfigLimit <= $iLimit) {
-						$aResponse['Captcha'] = true;
-					}
-				} else {
-					$oCacher->Delete($sKey);
+				}
+				if (false === $aResponse['Result'] && $iConfigLimit <= $this->failures()) {
+					$aResponse['Captcha'] = true;
 				}
 			}
 		}
