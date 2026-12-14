@@ -16,6 +16,7 @@
 - **Caches start empty once** after the update, because cache keys now end with a hash of the exact address
 - **recaptcha counts failed logins per client address too,** not only per browser. Users behind one NAT or proxy share the count, so the captcha can show up for them sooner
 - **A CalDAV URL that names one calendar syncs only that calendar.** If you set such a URL and relied on getting every calendar, set the account's DAV address (for Nextcloud `https://cloud.example/remote.php/dav/`) instead. Otherwise the other calendars disappear from Tachyon at the next sync; they stay on the server
+- **Non-ASCII tags are written the way Thunderbird writes them** (`perch=c3=a9` for "perché") instead of in modified UTF-7. Both forms are read, and removing or searching a tag covers both, so tags set before keep working. Other clients that only know the old form show new tags garbled
 
 ### Security
 - **No certificate checks on outgoing HTTPS.** HTTP requests skipped certificate checks by default, the bundled OAuth2 client skipped them unless given a certificate file, and the cPanel driver sent the old and new password without them. Anyone between Tachyon and those servers could read or change the traffic, including the OAuth2 client secret and tokens. They now follow the `[ssl]` section like mail does. change-password-cpanel 2.37. By @Alphix (#249)
@@ -39,12 +40,37 @@
 - **recaptcha: dropping cookies skipped the captcha.** Failed logins were counted per browser token, a cookie, so a client without cookies never reached the limit. They now count per client address as well. recaptcha 2.17. By @Alphix (#257)
 - **Similar addresses shared a cache.** The cache drivers keep only letters, digits and underscores of an account's prefix, so `a.b@`, `a-b@` and `a_b@example.com` used one cache, including thread maps and search results. By @Alphix (#257)
 - **An additional account's own SMTP password was sent encrypted.** It was never decrypted when the account was loaded, so SMTP got the ciphertext, and it was not cleared when the HMAC did not match. By @Alphix (#257)
+- **OpenPGP.js: any listed signature counted as valid.** OpenPGP.js lists a signature whether or not it checks out, so a tampered message, or one signed with another key, showed as signed by the sender. This also applied when decrypting. By @Alphix (#261)
+- **Nextcloud and ownCloud: the saved login was not escaped** in the personal settings form, so a `"` in the email or password ended the attribute and the rest became markup. By @Alphix (#261)
 
 ### Fixed
 - PHP 8.5 logged a deprecation notice for `PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT` on every MySQL connection, in core and in the change-password PDO driver. They now use `Pdo\Mysql::ATTR_*` where it exists. Reported by @domoxs (#252)
 - An address book whose CryptKey was locked (sealed with an earlier password) came back empty without an error. It now shows with sync off, and a sync asks for the old password. By @Alphix (#257)
 - A CalDAV URL pointing at one calendar, such as Nextcloud's `.../calendars/user1/personal/`, synced every calendar of the account. Reported by @lvarnava (#260)
 - A reply chain through iPhone Mail and FairEmail showed a row of empty quote folds, one for each empty quote those clients leave behind. Empty quotes are dropped now
+- change-password LDAP driver: the salt was always empty, so `{CRYPT}` stored `*0`, which no password matches, and `{SSHA}` hashed without salt. change-password 2.41. By @Alphix (#261)
+- Auto-collected contacts: a new contact was added for every message to an address written with capitals. By @Alphix (#261)
+- Nextcloud: OpenID Connect auto-login never worked. By @Alphix (#261)
+- IMAP: a search by tag sent the keyword quoted, which strict servers refuse; a literal right after a partial fetch's `<origin>` (GreenMail) failed the fetch; folder rights for non-ASCII folder names came back empty. By @Alphix (#261)
+- Negative spam scores were read as positive, so a clean message could show a high score. By @Alphix (#261)
+- Decrypted PGP/MIME messages with a part that has no blank line after its headers, or no Content-Type, could not be shown. By @Alphix (#261)
+- PGP: a failed verify now shows why, cancelling the passphrase dialog is no longer an error, and verifying again keeps the signed parts. By @Alphix (#261)
+- A forward, edit as new or draft copied the original's detached signature as an attachment. By @Alphix (#261)
+- Editor: a list, quote or indent made from a selection skipped its first and last lines. By @Alphix (#261)
+- "Detect hidden images" hid real images sized in `in` or `em`. By @Alphix (#261)
+- login-gmail and login-oauth2: the callback also works as `?LoginGMail=` and `?LoginOAuth2=` (Pocket ID and others). login-gmail 2.41, login-oauth2 2.4. By @Alphix (#261)
+- A dropped connection during the per-request IMAP login showed as a wrong password, and a send that failed before connecting to SMTP lost its real error. By @Alphix (#261)
+- An additional account added with a name sent mail with the bare address until its identity got a name. By @Alphix (#261)
+- change-password showed "could not save" for every refusal instead of the reason. By @Alphix (#261)
+- avatars: a broken image instead of the identicon in the open message when the avatar failed. avatars 1.30. By @Alphix (#261)
+- A click in the reading pane left the keyboard on the message list. By @Alphix (#261)
+- A BIMI record without a logo gave the whole record as the logo URL. By @Alphix (#261)
+- ics-viewer: the invitation panel did not appear for most invitations. ics-viewer 1.1. By @Alphix (#261)
+- Contacts sync logged an undefined variable when its DAV client could not be made. By @Alphix (#261)
+- PHP 8.5 logged a deprecation for `curl_close()` in cache-redis, change-password-cpanel and change-password-mailcow. By @Alphix (#261)
+- With pcntl loaded, every gpg or openssl process that ended normally was logged as critical. By @Alphix (#261)
+- An unreadable login cookie threw on every request until the next login; it is cleared now. By @Alphix (#261)
+- GnuPG: without `HOME`, the `~/.gnupg` fallback became a relative path. By @Alphix (#261)
 
 ### Changed
 - Removed the unused gpgsm wrapper. By @Alphix (#249)
