@@ -5,7 +5,9 @@
 // CardDAV sync settings fails with CryptKeyError. AddressBookProvider() caught
 // it and dropped the whole address book, so the contacts list came back empty
 // without an error. The address book needs no key: it stays, only sync is off,
-// and a sync asks for the key (error 111) instead.
+// and a sync asks for the key (error 111) instead. AppData shows the sync
+// settings without the password, so it must not need the key either: it threw
+// CryptKeyError, and the app did not load.
 namespace Tachyon\Util {
 	abstract class Log
 	{
@@ -41,9 +43,24 @@ namespace {
 		public function setDAVClientConfig(?array $aConfig) { $this->dav = $aConfig; }
 	}
 
+	class MemoryStorage implements \Tachyon\Providers\Storage\IStorage
+	{
+		public function __construct(public ?string $value) {}
+		public function Put($mAccount, int $iStorageType, string $sKey, string $sValue) : bool { return false; }
+		public function Get($mAccount, int $iStorageType, string $sKey, $mDefault = false) { return $this->value ?? $mDefault; }
+		public function Clear($mAccount, int $iStorageType, string $sKey) : bool { return false; }
+		public function IsLocal() : bool { return true; }
+	}
+
 	class TestActions extends \Tachyon\Actions
 	{
 		public TestBook $book;
+		public ?string $stored = null;
+		public function StorageProvider() : \Tachyon\Providers\Storage
+		{
+			return new \Tachyon\Providers\Storage(new MemoryStorage($this->stored));
+		}
+		public function syncSettings(\Tachyon\Model\Account $oAccount) : array { return $this->contactsSyncSettings($oAccount); }
 		public int $error = \Tachyon\Notifications::CryptKeyError;
 		public function __construct() { $this->book = new TestBook(); }
 		public function GetCapa(string $sName, ?\Tachyon\Model\Account $oAccount = null) : bool { return true; }
@@ -77,6 +94,26 @@ namespace {
 	$actions = new TestActions();
 	$actions->error = \Tachyon\Notifications::ContactsSyncError;
 	check(!$actions->AddressBookProvider($account)->IsActive(), 'another error keeps the address book');
+
+	// AppData's view of the sync settings while the key is locked
+	$actions = new TestActions();
+	$actions->stored = json_encode(['Mode' => 1, 'Url' => 'https://dav.example.com/', 'User' => 'user',
+		'Password' => 'sealed', 'PasswordHMAC' => 'hmac']);
+	$data = $actions->syncSettings($account);
+	check(1 === $data['Mode'] && 'https://dav.example.com/' === $data['Url'] && 'user' === $data['User'],
+		'the sync settings are lost while the CryptKey is locked: '.json_encode($data));
+	check(\Tachyon\Actions::APP_DUMMY === $data['Password'] && !isset($data['PasswordHMAC']), 'the stored password is shown');
+	$actions->stored = json_encode(['Enable' => true, 'Url' => 'https://dav.example.com/', 'User' => 'user']);
+	check(1 === $actions->syncSettings($account)['Mode'], 'an old record (Enable) loses its mode');
+	$actions->stored = null;
+	check(['Mode' => 0, 'Url' => '', 'User' => '', 'Password' => ''] === $actions->syncSettings($account), 'no record');
+	$actions->error = \Tachyon\Notifications::ContactsSyncError;
+	try {
+		$actions->syncSettings($account);
+		check(false, 'another error is swallowed');
+	} catch (\Tachyon\Exceptions\ClientException $e) {
+		check(\Tachyon\Notifications::ContactsSyncError === $e->getCode(), 'another error becomes '.$e->getCode());
+	}
 
 	echo "contacts-cryptkey-locked: ok\n";
 }

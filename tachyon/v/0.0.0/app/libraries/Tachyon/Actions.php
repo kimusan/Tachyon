@@ -736,14 +736,8 @@ class Actions
 				);
 
 				if ($aResult['contactsAllowed'] && $oConfig->Get('contacts', 'allow_sync', false)) {
-					$aData = $this->getContactsSyncData($oAccount) ?: [
-						'Mode' => 0,
-						'Url' => '',
-						'User' => ''
-					];
-					$aData['Password'] = empty($aData['Password']) ? '' : static::APP_DUMMY;
+					$aData = $this->contactsSyncSettings($oAccount);
 					$aData['Interval'] = \max(20, \min(320, (int) $oConfig->Get('contacts', 'sync_interval', 20)));
-					unset($aData['PasswordHMAC']);
 					$aResult['ContactsSync'] = $aData;
 				}
 
