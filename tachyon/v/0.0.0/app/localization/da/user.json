@@ -597,7 +597,8 @@
 		"PREVIEW_LINES_NONE": "Ingen forhåndvisning",
 		"PREVIEW_LINES_ONE": "En linje",
 		"PREVIEW_LINES_TWO": "To linjer",
-		"PREVIEW_LINES_UNSUPPORTED": "Din mail server kan ikke generere forhåndsvisning, så dette har ingen indflydelse."
+		"PREVIEW_LINES_UNSUPPORTED": "Din mail server kan ikke generere forhåndsvisning, så dette har ingen indflydelse.",
+		"LIST_HIGHLIGHT_UNREAD": "Giv ulæste beskeder en lysere baggrund"
 	},
 	"SETTINGS_CONTACTS": {
 		"LABEL_CONTACTS_AUTOSAVE": "Tilføj automatisk modtager til adressebog",
