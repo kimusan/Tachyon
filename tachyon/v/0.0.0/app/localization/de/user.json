@@ -592,7 +592,12 @@
 		"PREVIEW_LINES_NONE": "Keine Vorschau",
 		"PREVIEW_LINES_ONE": "Eine Zeile",
 		"PREVIEW_LINES_TWO": "Zwei Zeilen",
-		"PREVIEW_LINES_UNSUPPORTED": "Ihr Mailserver kann keine Vorschau erzeugen, daher hat dies keinen Effekt."
+		"PREVIEW_LINES_UNSUPPORTED": "Ihr Mailserver kann keine Vorschau erzeugen, daher hat dies keinen Effekt.",
+		"REPLY_FROM_ALIAS": "Antwort von dem Alias, an das eine Nachricht gesendet wurde",
+		"REPLY_FROM_ALIAS_HELP": "Nur für Adressen auf Ihren eigenen Domains, niemals für Mailinglisten und nur dann, wenn Ihr Mailserver die Zustellung der Nachricht an diese Adresse aufgezeichnet hat.",
+		"LIST_SHOW_EMAIL": "Absenderadresse neben dem Namen anzeigen",
+		"LIST_SHOW_AUTH": "SPF-, DKIM- und DMARC-Ergebnisse anzeigen",
+		"LIST_SHOW_SPAM": "Spam-Bewertung anzeigen"
 	},
 	"SETTINGS_CONTACTS": {
 		"LABEL_CONTACTS_AUTOSAVE": "Empfänger automatisch zu Ihrem Adressbuch hinzuzufügen",
