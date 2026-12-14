@@ -76,6 +76,7 @@
 - GnuPG: without `HOME`, the `~/.gnupg` fallback became a relative path. By @Alphix (#261)
 
 ### Changed
+- Settings, Folders: "Hide unsubscribed folders" is now "Manage folder subscription and visibility", with a hint that it shows the eye icon next to each folder and leaves the folders you hide out of the folder list (#266)
 - Removed the unused gpgsm wrapper. By @Alphix (#249)
 - Removed the HestiaCP integration (`integrations/hestiacp`). It came from SnappyMail and never worked: the install script aborted after a successful download, and Hestia only sets up webmail for the clients it ships templates for. The change-password-hestia plugin stays. By @Alphix (#258)
 
