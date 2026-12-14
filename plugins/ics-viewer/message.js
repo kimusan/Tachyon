@@ -92,48 +92,66 @@
 					// A scheduling mail does not always carry a text/calendar
 					// attachment either: the part is often inline inside
 					// multipart/alternative and repeated as application/ics.
-					let ics = (msg.attachments() || []).find(attachment =>
-						'text/calendar' == attachment.mimeType
-						|| 'application/ics' == attachment.mimeType
-						|| 'text/x-vcalendar' == attachment.mimeType
-						|| /\.ics$/i.test(attachment.fileName || ''));
-					if (ics && ics.download) {
+					// The message is set before its body is fetched
+					// (populateMessageBody), so its attachments are usually not
+					// there yet: read them again when they arrive, until the
+					// invitation is found or another message is shown.
+					let subscription = null, found = false;
+					const stop = () => subscription && (subscription.dispose(), subscription = null);
+					const readIcs = () => {
+						if (view.message() !== msg) {
+							return stop();
+						}
+						let ics = (msg.attachments() || []).find(attachment =>
+							'text/calendar' == attachment.mimeType
+							|| 'application/ics' == attachment.mimeType
+							|| 'text/x-vcalendar' == attachment.mimeType
+							|| /\.ics$/i.test(attachment.fileName || ''));
+						if (ics && ics.download) {
+							found = true;
+							stop();
 
-						// fetch it and parse the VEVENT
-						rl.fetch(ics.linkDownload())
-						.then(response => (response.status < 400) ? response.text() : Promise.reject(new Error({ response })))
-						.then(text => {
-							let jcalData = ICAL.parse(text)
-							var comp = new ICAL.Component(jcalData);
-							var vevent = comp.getFirstSubcomponent("vevent");
-							var event = new ICAL.Event(vevent);
-							let VEVENT = {};
-							if (event.organizer && event.organizer.startsWith("mailto:")) {
-								VEVENT.ORGANIZER_TXT = event.organizer.substr(7)
-								VEVENT.ORGANIZER_MAIL = event.organizer
-							} else
-								VEVENT.ORGANIZER_TXT = event.organizer
-							VEVENT.SUMMARY = event.summary;
-							VEVENT.DTSTART = parseDate(vevent.getFirstPropertyValue("dtstart"));
-							VEVENT.DTEND = parseDate(vevent.getFirstPropertyValue("dtend"));
-							VEVENT.LOCATION = event.location;
-							VEVENT.ATTENDEE = []
-							for (let attendee of event.attendees) {
-								VEVENT.ATTENDEE.push(attendee.getFirstParameter("cn"));
-							}
+							// fetch it and parse the VEVENT
+							rl.fetch(ics.linkDownload())
+							.then(response => (response.status < 400) ? response.text() : Promise.reject(new Error({ response })))
+							.then(text => {
+								let jcalData = ICAL.parse(text)
+								var comp = new ICAL.Component(jcalData);
+								var vevent = comp.getFirstSubcomponent("vevent");
+								var event = new ICAL.Event(vevent);
+								let VEVENT = {};
+								if (event.organizer && event.organizer.startsWith("mailto:")) {
+									VEVENT.ORGANIZER_TXT = event.organizer.substr(7)
+									VEVENT.ORGANIZER_MAIL = event.organizer
+								} else
+									VEVENT.ORGANIZER_TXT = event.organizer
+								VEVENT.SUMMARY = event.summary;
+								VEVENT.DTSTART = parseDate(vevent.getFirstPropertyValue("dtstart"));
+								VEVENT.DTEND = parseDate(vevent.getFirstPropertyValue("dtend"));
+								VEVENT.LOCATION = event.location;
+								VEVENT.ATTENDEE = []
+								for (let attendee of event.attendees) {
+									VEVENT.ATTENDEE.push(attendee.getFirstParameter("cn"));
+								}
 
-							if (VEVENT) {
-								VEVENT.rawText = text;
-								VEVENT.isCancelled = () => VEVENT.STATUS?.includes('CANCELLED');
-								VEVENT.isConfirmed = () => VEVENT.STATUS?.includes('CONFIRMED');
-								VEVENT.shouldReply = () => VEVENT.METHOD?.includes('REPLY');
-								console.dir({
-									isCancelled: VEVENT.isCancelled(),
-									shouldReply: VEVENT.shouldReply()
-								});
-								view.ICSViewer(VEVENT);
-							}
-						});
+								if (VEVENT) {
+									VEVENT.rawText = text;
+									VEVENT.isCancelled = () => VEVENT.STATUS?.includes('CANCELLED');
+									VEVENT.isConfirmed = () => VEVENT.STATUS?.includes('CONFIRMED');
+									VEVENT.shouldReply = () => VEVENT.METHOD?.includes('REPLY');
+									console.dir({
+										isCancelled: VEVENT.isCancelled(),
+										shouldReply: VEVENT.shouldReply()
+									});
+									view.message() === msg && view.ICSViewer(VEVENT);
+								}
+							})
+							.catch(e => console.error('[ics-viewer]', e));
+						}
+					};
+					readIcs();
+					if (!found && view.message() === msg) {
+						subscription = msg.attachments.subscribe(readIcs);
 					}
 				}
 			});

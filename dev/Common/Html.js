@@ -3,6 +3,20 @@ import { forEachObjectEntry, isArray, pInt } from 'Common/Utils';
 import { SettingsUserStore } from 'Stores/User/Settings';
 
 const
+	/**
+	 * A CSS length in pixels, to spot 1x1 tracking images: '2in' or '1.5em' are
+	 * not 2 and 1 pixels. em and rem count at a 16px font, vw and the like at a
+	 * 320px viewport; a percentage other than 0, or anything else, as large.
+	 */
+	cssPixels = value => {
+		const m = String(value).trim().toLowerCase().match(/^(-?\d*\.?\d+)\s*([a-z%]*)$/),
+			units = { '': 1, px: 1, in: 96, cm: 96 / 2.54, mm: 96 / 25.4, q: 96 / 101.6, pt: 96 / 72, pc: 16,
+				em: 16, rem: 16, ex: 8, ch: 8, vw: 3.2, vh: 3.2, vmin: 3.2, vmax: 3.2 },
+			n = m ? parseFloat(m[1]) : NaN;
+		return isNaN(n) ? Infinity
+			: ('%' === m[2] ? (n ? Infinity : 0) : (m[2] in units ? n * units[m[2]] : Infinity));
+	},
+
 	tmpl = createElement('template'),
 
 	turndown = new TurndownService(),
@@ -579,9 +593,9 @@ export const
 							}
 						}
 						else if (detectHiddenImages
-							&& ((oStyle.maxHeight && 3 > pInt(oStyle.maxHeight)) // TODO: issue with 'in'
-								|| (oStyle.maxWidth && 3 > pInt(oStyle.maxWidth)) // TODO: issue with 'in'
-								|| (oStyle.width && 2 > pInt(oStyle.width))
+							&& ((oStyle.maxHeight && 3 > cssPixels(oStyle.maxHeight))
+								|| (oStyle.maxWidth && 3 > cssPixels(oStyle.maxWidth))
+								|| (oStyle.width && 2 > cssPixels(oStyle.width))
 								|| [
 									'email.microsoftemail.com/open',
 									'github.com/notifications/beacon/',

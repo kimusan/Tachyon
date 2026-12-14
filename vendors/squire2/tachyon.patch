@@ -90,6 +90,18 @@ index 48c187c..23ac5a1 100644
                  self.saveUndoState(range);
                  const walker = createTreeWalker<Text>(block, SHOW_TEXT);
                  let textNode: Text | null;
+diff --git a/source/node/Category.ts b/source/node/Category.ts
+--- a/source/node/Category.ts
++++ b/source/node/Category.ts
+@@ -8,7 +8,7 @@
+ // ---
+ 
+ const inlineNodeNames =
+-    /^(?:#text|A(?:BBR|CRONYM)?|B(?:R|D[IO])?|C(?:ITE|ODE)|D(?:ATA|EL|FN)|EM|FONT|HR|I(?:MG|NS)?|KBD|Q|R(?:P|T|UBY)|S(?:AMP|MALL|PAN|TR(?:IKE|ONG)|U[BP])?|TIME|U|VAR|WBR)$/;
++    /^(?:#text|A(?:BBR|CRONYM)?|B(?:R|D[IO])?|C(?:ITE|ODE)|D(?:ATA|EL|FN)|EM|FONT|HR|I(?:FRAME|MG|NPUT|NS)?|KBD|Q|R(?:P|T|UBY)|S(?:AMP|MALL|PAN|TR(?:IKE|ONG)|U[BP])?|TIME|U|VAR|WBR)$/;
+ 
+ const leafNodeNames = new Set(['BR', 'HR', 'IMG']);
+ 
 diff --git a/source/range/InsertDelete.ts b/source/range/InsertDelete.ts
 index e22f80c..5cd3fbd 100644
 --- a/source/range/InsertDelete.ts

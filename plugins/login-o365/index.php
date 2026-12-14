@@ -29,8 +29,8 @@ class LoginO365Plugin extends \Tachyon\Plugins\AbstractPlugin
 {
 	const
 		NAME     = 'Office365/Outlook OAuth2',
-		VERSION  = '0.8',
-		RELEASE  = '2026-12-10',
+		VERSION  = '0.9',
+		RELEASE  = '2026-12-11',
 		REQUIRED = '2.36.1',
 		CATEGORY = 'Login',
 		DESCRIPTION = 'Office365/Outlook IMAP, Sieve & SMTP login using RFC 7628 OAuth2';
@@ -86,6 +86,11 @@ class LoginO365Plugin extends \Tachyon\Plugins\AbstractPlugin
 			$aPaths = ['LoginO365'];
 		}
 
+		// "?LoginO365=&code=…" is "?LoginO365&code=…": some OpenID Connect providers
+		// rebuild the redirect URI that way, and the part hook was not found
+		if (!empty($aPaths[0]) && 'LoginO365=' === $aPaths[0]) {
+			$aPaths[0] = 'LoginO365';
+		}
 		if (!empty($aPaths[0]) && 'LoginO365' === $aPaths[0]) {
 			$oConfig = \Tachyon\Api::Config();
 			$oConfig->Set('security', 'secfetch_allow',

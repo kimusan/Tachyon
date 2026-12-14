@@ -905,7 +905,8 @@ trait Messages
 		}
 		catch (\MailSo\Net\Exceptions\ConnectionException $oException)
 		{
-			if ($oSmtpClient && $oSmtpClient->Settings->viewErrors) {
+			// Settings is unset when the failure came before the connection
+			if ($oSmtpClient && isset($oSmtpClient->Settings) && $oSmtpClient->Settings->viewErrors) {
 				throw new ClientException(Notifications::ClientViewError, $oException);
 			}
 			throw new ClientException(Notifications::ConnectionError, $oException);
@@ -916,7 +917,7 @@ trait Messages
 		}
 		catch (\Throwable $oException)
 		{
-			if ($oSmtpClient && $oSmtpClient->Settings->viewErrors) {
+			if ($oSmtpClient && isset($oSmtpClient->Settings) && $oSmtpClient->Settings->viewErrors) {
 				throw new ClientException(Notifications::ClientViewError, $oException);
 			}
 			throw $oException;

@@ -151,7 +151,7 @@ class Message implements \JsonSerializable
 		$oMessage->Uid = (int) $oFetchResponse->GetFetchValue(FetchType::UID);
 		$oMessage->iSize = (int) $oFetchResponse->GetFetchValue(FetchType::RFC822_SIZE);
 //		$oMessage->aFlags = $aFlags;
-		$oMessage->aFlagsLowerCase = \array_map('mb_strtolower', \array_map('\\MailSo\\Base\\Utils::Utf7ModifiedToUtf8', $aFlags));
+		$oMessage->aFlagsLowerCase = \array_map('mb_strtolower', \array_map('\\MailSo\\Imap\\Flag::decode', $aFlags));
 		$oMessage->iInternalTimeStampInUTC = \MailSo\Base\DateTimeHelper::ParseInternalDateString(
 			$oFetchResponse->GetFetchValue(FetchType::INTERNALDATE)
 		);
@@ -250,8 +250,9 @@ class Message implements \JsonSerializable
 					}
 				}
 				// https://github.com/the-djmaze/snappymail/issues/1228
-				else if (\preg_match('@([\\d\\.]+)/([\\d\\.]+)@', $spam, $value)
-				  || \preg_match('@([\\d\\.]+)/([\\d\\.]+)@', $oHeaders->ValueByName(MimeHeader::X_SPAM_INFO), $value)
+				// "No, -2.1/5.0": the score can be negative
+				else if (\preg_match('@(-?[\\d\\.]+)/([\\d\\.]+)@', $spam, $value)
+				  || \preg_match('@(-?[\\d\\.]+)/([\\d\\.]+)@', $oHeaders->ValueByName(MimeHeader::X_SPAM_INFO), $value)
 				) {
 					if ($threshold = \floatval($value[2])) {
 						$oMessage->setSpamScore(100 * \floatval($value[1]) / $threshold);

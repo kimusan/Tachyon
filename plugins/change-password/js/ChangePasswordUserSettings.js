@@ -80,7 +80,8 @@
 								// Notification.CurrentPasswordIncorrect
 								this.currentPasswordError(true);
 							}
-							this.errorDescription((data && rl.i18n(data.ErrorMessageAdditional))
+							// The server sends the reason translated, as messageAdditional
+							this.errorDescription(data?.messageAdditional
 								|| rl.i18n('NOTIFICATIONS/COULD_NOT_SAVE_NEW_PASSWORD'));
 						} else {
 							this.currentPassword('');

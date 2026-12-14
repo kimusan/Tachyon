@@ -176,6 +176,7 @@ class PdoAddressBook
 		} catch (\Throwable $e) {
 			\Tachyon\Util\Log::error('DAV', $e->getMessage());
 //			$this->logException($oException);
+			return false;
 		}
 		if (!$oClient) {
 			\Tachyon\Util\Log::warning('PdoAddressBook', 'Sync() invalid DavClient');
@@ -1417,7 +1418,8 @@ class PdoAddressBook
 					$sEmail = \trim($oItem->GetEmail(true));
 					if (\strlen($sEmail)) {
 						$aEmailsToUpdate[] = $sEmail;
-						return !\in_array($sEmail, $aExists);
+						// $aExists is lower case: compare like with like
+						return !\in_array(\mb_strtolower($sEmail), $aExists);
 					}
 				}
 				return false;

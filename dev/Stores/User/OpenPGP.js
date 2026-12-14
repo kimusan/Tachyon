@@ -149,6 +149,15 @@ class OpenPgpKeyModel {
 */
 }
 
+/**
+ * openpgp.verify() and openpgp.decrypt() list a signature whether or not it
+ * checks out: its verified promise says, true or rejected. All have to.
+ */
+export const signaturesVerified = async signatures => {
+	const results = await Promise.allSettled((signatures || []).map(signature => signature.verified));
+	return 0 < results.length && results.every(entry => 'fulfilled' === entry.status && true === entry.value);
+};
+
 export const OpenPGPUserStore = new class {
 	constructor() {
 		this.publicKeys = ko.observableArray();
@@ -290,6 +299,7 @@ export const OpenPGPUserStore = new class {
 					text += String.fromCharCode.apply(null, result.data.subarray(j, j + 0x8000));
 				}
 				result.data = text;
+				result.signaturesVerified = await signaturesVerified(result.signatures);
 				return result;
 			}
 		} catch (err) {
@@ -317,7 +327,7 @@ export const OpenPGPUserStore = new class {
 			} else {
 				response = { Result: { text: message.plain(), signature: null } };
 			}
-			if (response) {
+			if (response?.Result) {
 				const signature = response.Result.signature
 					? await openpgp.readSignature({ armoredSignature: response.Result.signature })
 					: null;
@@ -333,7 +343,7 @@ export const OpenPGPUserStore = new class {
 				});
 				return {
 					fingerprint: publicKey.fingerprint,
-					success: result && !!result.signatures.length
+					success: await signaturesVerified(result?.signatures)
 				};
 			}
 		}

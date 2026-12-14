@@ -388,7 +388,13 @@ trait Messages
 		 *     $sStoreAction[] = (UNCHANGEDSINCE $modsequence)
 		 */
 
-		$aInputStoreItems = \array_map('\\MailSo\\Base\\Utils::Utf8ToUtf7Modified', $aInputStoreItems);
+		// Non-ASCII keywords as Thunderbird writes them; a removal also takes the
+		// modified UTF-7 form written before
+		$bRemove = \in_array($eStoreAction, [StoreAction::REMOVE_FLAGS, StoreAction::REMOVE_FLAGS_SILENT]);
+		$aInputStoreItems = \array_values(\array_unique(\array_merge(...\array_map(
+			fn($sItem) => $bRemove ? \MailSo\Imap\Flag::forms($sItem) : [\MailSo\Imap\Flag::encode($sItem)],
+			$aInputStoreItems
+		))));
 
 		$oResult = new ResponseCollection;
 		foreach ($oRange->chunks() as $sRange) {

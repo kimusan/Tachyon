@@ -8,10 +8,10 @@
 			</p>
 			<p>
 				<input type="text" id="tachyon-email" name="tachyon-email"
-					value="<?php echo $_['tachyon-email']; ?>" placeholder="<?php echo($l->t('Email')); ?>" />
+					value="<?php echo \htmlspecialchars($_['tachyon-email']); ?>" placeholder="<?php echo($l->t('Email')); ?>" />
 
 				<input type="password" id="tachyon-password" name="tachyon-password"
-					value="<?php echo $_['tachyon-password']; ?>" placeholder="<?php echo($l->t('Password')); ?>" />
+					value="<?php echo \htmlspecialchars($_['tachyon-password']); ?>" placeholder="<?php echo($l->t('Password')); ?>" />
 
 				<button id="tachyon-save-button" name="tachyon-save-button"><?php echo($l->t('Save')); ?></button>
 				&nbsp;&nbsp;<span class="tachyon-result-desc"></span>

@@ -6,8 +6,8 @@ class CacheRedisPlugin extends \Tachyon\Plugins\AbstractPlugin
 
 	const
 		NAME = 'Cache Redis',
-		VERSION = '2.36.2',
-		RELEASE = '2024-04-08',
+		VERSION = '2.36.3',
+		RELEASE = '2026-12-11',
 		REQUIRED = '2.36.0',
 		CATEGORY = 'Cache',
 		DESCRIPTION = 'Cache handler using Redis';

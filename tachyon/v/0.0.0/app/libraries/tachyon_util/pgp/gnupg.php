@@ -52,6 +52,16 @@ abstract class GnuPG
 		return null;
 	}
 
+	/**
+	 * The PHP user's home directory, for the ~/.gnupg fallback. Without HOME,
+	 * "echo ~" can answer a literal "~", which made a relative path.
+	 */
+	public static function home() : string
+	{
+		$home = ($_SERVER['HOME'] ?? '') ?: \exec('echo ~');
+		return ('' !== $home && '~' !== $home) ? $home : \dirname(\getcwd());
+	}
+
 	private static $instance = null;
 	public static function getInstance(string $homedir) : ?PGPInterface
 	{

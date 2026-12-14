@@ -114,7 +114,7 @@ class TachyonHelper
 				}
 */
 				if ($doLogin && $aCredentials[1] && $aCredentials[2]) {
-					$isOIDC = \str_starts_with($aCredentials[2], 'oidc_login|');
+					$isOIDC = \str_starts_with((string) $aCredentials[2], 'oidc_login|');
 					try {
 						$ocSession = Server::get(ISession::class);
 						// No remember-me: Nextcloud's own session decides how long
@@ -225,7 +225,9 @@ class TachyonHelper
 			// If OpenID Connect (OIDC) is enabled and used for login, use this.
 			if (static::isOIDCLogin()) {
 				$sEmail = $config->getUserValue($sUID, 'settings', 'email');
-				return [$sUID, $sEmail, "oidc_login|{$sUID}"];
+				// LoginProcess() takes a SensitiveString: a plain string threw a
+				// TypeError, which the caller swallowed as a failed login
+				return [$sUID, $sEmail, new \Tachyon\Util\SensitiveString("oidc_login|{$sUID}")];
 			}
 
 			// Only use the user's password in the current session if they have

@@ -7,8 +7,8 @@ class ChangePasswordPlugin extends \Tachyon\Plugins\AbstractPlugin
 {
 	const
 		NAME     = 'Change Password',
-		VERSION  = '2.40',
-		RELEASE  = '2026-12-10',
+		VERSION  = '2.41',
+		RELEASE  = '2026-12-11',
 		REQUIRED = '2.36.1',
 		CATEGORY = 'Security',
 		DESCRIPTION = 'Extension to allow users to change their passwords';

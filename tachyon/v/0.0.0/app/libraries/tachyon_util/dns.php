@@ -29,7 +29,7 @@ abstract class DNS
 			if ($values) {
 				foreach ($values as $value) {
 					if (\str_starts_with($value['txt'], 'v=BIMI1')) {
-						$BIMI = \preg_replace('/^.+l=([^;]+)(;.*)?$/D', '$1', $value['txt']);
+						$BIMI = static::bimiLogo($value['txt']);
 						$oCache->Set($sCacheKey, \json_encode([
 							$BIMI,
 							time() + $value['ttl']
@@ -47,6 +47,15 @@ abstract class DNS
 			}
 		}
 		return $BIMI;
+	}
+
+	/**
+	 * The logo URL of a BIMI record, its l= tag. Empty when that is empty (the
+	 * standard "no logo" form) or missing; the whole record is no URL.
+	 */
+	public static function bimiLogo(string $record) : string
+	{
+		return \preg_match('/(?:^|;)\s*l=([^;]*)/', $record, $match) ? \trim($match[1]) : '';
 	}
 
 	public static function MX(string $domain) : array
