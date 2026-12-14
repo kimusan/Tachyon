@@ -597,7 +597,8 @@
 		"REPLY_FROM_ALIAS_HELP": "Только для адресов на ваших доменах и при наличии записи сервера о доставке на этот адрес. Не работает для рассылок.",
 		"LIST_SHOW_EMAIL": "Показывать адрес отправителя рядом с именем",
 		"LIST_SHOW_AUTH": "Показывать результаты проверки SPF, DKIM и DMARC",
-		"LIST_SHOW_SPAM": "Показывать уровень спама"
+		"LIST_SHOW_SPAM": "Показывать уровень спама",
+		"LIST_HIGHLIGHT_UNREAD": "Выделять непрочитанные письма светлым фоном"
 	},
 	"SETTINGS_CONTACTS": {
 		"LABEL_CONTACTS_AUTOSAVE": "Автоматически добавлять получателей писем в адресную книгу",
@@ -634,8 +635,8 @@
 		"TO_MANY_FOLDERS_DESC_2": "Мы показали только часть из них, чтобы избежать проблем с производительностью.",
 		"HELP_DELETE_FOLDER": "Удалить папку",
 		"HELP_SHOW_HIDE_FOLDER": "Показывать/прятать папку",
-		"HELP_CHECK_FOR_NEW_MESSAGES": "Проверять новые сообщения",
-		"HIDE_UNSUBSCRIBED": "Скрыть папки, на которые нет подписки",
+		"HELP_CHECK_FOR_NEW_MESSAGES": "Проверять на наличие новых писем",
+		"HIDE_UNSUBSCRIBED": "Управление подписками на папки",
 		"UNHIDE_KOLAB_FOLDERS": "Показывать папки Kolab",
 		"TYPE_CALENDAR": "Календарь",
 		"TYPE_CONFIGURATION": "Конфигурация",
