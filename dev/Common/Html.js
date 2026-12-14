@@ -48,6 +48,13 @@ const
 	],
 
 	blockquoteSwitcher = () => {
+		// A reply chain through iPhone Mail and FairEmail leaves empty quotes
+		// behind, and each one became an empty fold
+		tmpl.content.querySelectorAll('blockquote').forEach(node =>
+			node.textContent.trim()
+			|| node.querySelector('img,video,audio,svg,hr,table,iframe,object')
+			|| node.remove()
+		);
 		SettingsUserStore.collapseBlockquotes() &&
 //		tmpl.content.querySelectorAll('blockquote').forEach(node => {
 		[...tmpl.content.querySelectorAll('blockquote')].reverse().forEach(node => {

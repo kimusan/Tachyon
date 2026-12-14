@@ -44,6 +44,7 @@
 - PHP 8.5 logged a deprecation notice for `PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT` on every MySQL connection, in core and in the change-password PDO driver. They now use `Pdo\Mysql::ATTR_*` where it exists. Reported by @domoxs (#252)
 - An address book whose CryptKey was locked (sealed with an earlier password) came back empty without an error. It now shows with sync off, and a sync asks for the old password. By @Alphix (#257)
 - A CalDAV URL pointing at one calendar, such as Nextcloud's `.../calendars/user1/personal/`, synced every calendar of the account. Reported by @lvarnava (#260)
+- A reply chain through iPhone Mail and FairEmail showed a row of empty quote folds, one for each empty quote those clients leave behind. Empty quotes are dropped now
 
 ### Changed
 - Removed the unused gpgsm wrapper. By @Alphix (#249)
