@@ -220,6 +220,13 @@ trait CalDAV
 		string $sPassword,
 		string $sProxy = '') : array
 	{
+		// A URL that names one calendar syncs that calendar only (#260).
+		// Depth 0, since depth 1 on a calendar lists every event in it.
+		$aCalendars = $this->listCalendarCollections($oClient, $sPath, 0);
+		if ($aCalendars) {
+			return $aCalendars;
+		}
+
 		$sCalendarHomeSet = '';
 
 		$aResponse = $this->detectionPropFind($oClient, '/.well-known/caldav')
@@ -292,7 +299,7 @@ trait CalDAV
 		return $aCalendars;
 	}
 
-	protected function listCalendarCollections(DAVClient $oClient, string $sHomeSet) : array
+	protected function listCalendarCollections(DAVClient $oClient, string $sHomeSet, int $iDepth = 1) : array
 	{
 		$aCalendars = array();
 
@@ -305,7 +312,7 @@ trait CalDAV
 				'{http://apple.com/ns/ical/}calendar-color',
 				'{urn:ietf:params:xml:ns:caldav}calendar-timezone',
 				'{urn:ietf:params:xml:ns:caldav}supported-calendar-component-set'
-			), 1);
+			), $iDepth);
 		}
 		catch (\Throwable $oException)
 		{

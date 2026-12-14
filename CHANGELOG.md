@@ -15,6 +15,7 @@
 - **black-list and white-list check the account's final address,** after the default domain is added and login plugins have mapped it, and again when a session resumes, so listing an address ends its open sessions
 - **Caches start empty once** after the update, because cache keys now end with a hash of the exact address
 - **recaptcha counts failed logins per client address too,** not only per browser. Users behind one NAT or proxy share the count, so the captcha can show up for them sooner
+- **A CalDAV URL that names one calendar syncs only that calendar.** If you set such a URL and relied on getting every calendar, set the account's DAV address (for Nextcloud `https://cloud.example/remote.php/dav/`) instead. Otherwise the other calendars disappear from Tachyon at the next sync; they stay on the server
 
 ### Security
 - **No certificate checks on outgoing HTTPS.** HTTP requests skipped certificate checks by default, the bundled OAuth2 client skipped them unless given a certificate file, and the cPanel driver sent the old and new password without them. Anyone between Tachyon and those servers could read or change the traffic, including the OAuth2 client secret and tokens. They now follow the `[ssl]` section like mail does. change-password-cpanel 2.37. By @Alphix (#249)
@@ -42,6 +43,7 @@
 ### Fixed
 - PHP 8.5 logged a deprecation notice for `PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT` on every MySQL connection, in core and in the change-password PDO driver. They now use `Pdo\Mysql::ATTR_*` where it exists. Reported by @domoxs (#252)
 - An address book whose CryptKey was locked (sealed with an earlier password) came back empty without an error. It now shows with sync off, and a sync asks for the old password. By @Alphix (#257)
+- A CalDAV URL pointing at one calendar, such as Nextcloud's `.../calendars/user1/personal/`, synced every calendar of the account. Reported by @lvarnava (#260)
 
 ### Changed
 - Removed the unused gpgsm wrapper. By @Alphix (#249)
