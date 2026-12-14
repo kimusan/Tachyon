@@ -359,6 +359,7 @@ export class MailMessageList extends AbstractViewRight {
 		this.listShowEmail = SettingsUserStore.listShowEmail;
 		this.listShowAuth = SettingsUserStore.listShowAuth;
 		this.listShowSpam = SettingsUserStore.listShowSpam;
+		this.listHighlightUnread = SettingsUserStore.listHighlightUnread;
 
 		this.selector.on('ItemSelect', message => {
 			if (message) {

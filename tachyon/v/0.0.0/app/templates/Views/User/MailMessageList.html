@@ -123,7 +123,7 @@
 	</div>
 </div>
 
-<div class="messageList g-ui-user-select-none" data-bind="css: {'hideMessageListCheckbox': !useCheckboxesInList() }">
+<div class="messageList g-ui-user-select-none" data-bind="css: {'hideMessageListCheckbox': !useCheckboxesInList(), 'highlightUnread': listHighlightUnread() }">
 	<div class="second-toolbar thm-message-list-top-toolbar">
 		<i class="checkboxCheckAll" data-bind="css: checkAll() ? (isIncompleteChecked() ? 'icon-square-minus' : 'icon-square-check') : 'icon-square'"></i>
 		<div class="search-input-wrp">

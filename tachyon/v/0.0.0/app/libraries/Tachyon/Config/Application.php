@@ -383,6 +383,7 @@ Values:
                 'mail_list_show_email'   => array(false, 'Show the sender address next to the name in the message list'),
                 'mail_list_show_auth'    => array(false, 'Show SPF, DKIM and DMARC results in the message list'),
                 'mail_list_show_spam'    => array(false, 'Show the spam score in the message list'),
+                'mail_list_highlight_unread' => array(false, 'Give unread messages a light background in the message list'),
                 'mail_use_threads'       => array(false),
 				'allow_draft_autosave'   => array(true),
 				'undo_send_delay'        => array(0, 'Seconds to delay sending (0 = disabled, max 30). Lets users cancel a send.'),

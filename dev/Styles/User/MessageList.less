@@ -542,3 +542,12 @@ html:not(.sm-msgView-bottom):not(.sm-msgView-side) .message-selected #V-MailMess
 		}
 	}
 }
+
+// "Give unread messages a light background". A tint of the row's own text
+// colour, so it reads on light and dark themes alike, and a theme can set
+// --unread-highlight to use its own. !important because several themes clear
+// the unread background (Material with !important); selected, checked,
+// focused and hovered rows keep the theme's look.
+.messageList.highlightUnread .messageListItem.unseen:not(.selected):not(.checked):not(.focused):not(:hover) {
+	background-color: var(--unread-highlight, color-mix(in srgb, currentColor 7%, transparent)) !important;
+}

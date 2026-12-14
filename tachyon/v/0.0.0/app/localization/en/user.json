@@ -681,6 +681,7 @@
 		"LIST_SHOW_EMAIL": "Show the sender's address next to the name",
 		"LIST_SHOW_AUTH": "Show SPF, DKIM and DMARC results",
 		"LIST_SHOW_SPAM": "Show the spam score",
+		"LIST_HIGHLIGHT_UNREAD": "Give unread messages a light background",
 		"PREVIEW_LINES": "Message preview",
 		"PREVIEW_LINES_NONE": "No preview",
 		"PREVIEW_LINES_ONE": "One line",

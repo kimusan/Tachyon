@@ -43,6 +43,9 @@
 - **OpenPGP.js: any listed signature counted as valid.** OpenPGP.js lists a signature whether or not it checks out, so a tampered message, or one signed with another key, showed as signed by the sender. This also applied when decrypting. By @Alphix (#261)
 - **Nextcloud and ownCloud: the saved login was not escaped** in the personal settings form, so a `"` in the email or password ended the attribute and the rest became markup. By @Alphix (#261)
 
+### Added
+- **Give unread messages a light background** (Settings, General). Most themes show unread messages only in bold; this tints them slightly, in light and dark themes alike. Off by default, and admins can turn it on for everyone with `mail_list_highlight_unread`. A theme can set `--unread-highlight` to use its own colour
+
 ### Fixed
 - PHP 8.5 logged a deprecation notice for `PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT` on every MySQL connection, in core and in the change-password PDO driver. They now use `Pdo\Mysql::ATTR_*` where it exists. Reported by @domoxs (#252)
 - An address book whose CryptKey was locked (sealed with an earlier password) came back empty without an error. It now shows with sync off, and a sync asks for the old password. By @Alphix (#257)

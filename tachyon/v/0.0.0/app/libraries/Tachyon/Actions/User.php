@@ -209,6 +209,7 @@ trait User
 		$this->setSettingsFromParams($oSettings, 'listShowEmail', 'bool');
 		$this->setSettingsFromParams($oSettings, 'listShowAuth', 'bool');
 		$this->setSettingsFromParams($oSettings, 'listShowSpam', 'bool');
+		$this->setSettingsFromParams($oSettings, 'listHighlightUnread', 'bool');
 		$this->setSettingsFromParams($oSettings, 'ContactsAutosave', 'bool');
 		$this->setSettingsFromParams($oSettings, 'ContactsHideNoEmail', 'bool');
 		$this->setSettingsFromParams($oSettings, 'calendarWeekNumbers', 'bool');

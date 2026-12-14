@@ -678,6 +678,7 @@ class Actions
 						'listShowEmail' => (bool) $oConfig->Get('defaults', 'mail_list_show_email', false),
 						'listShowAuth' => (bool) $oConfig->Get('defaults', 'mail_list_show_auth', false),
 						'listShowSpam' => (bool) $oConfig->Get('defaults', 'mail_list_show_spam', false),
+						'listHighlightUnread' => (bool) $oConfig->Get('defaults', 'mail_list_highlight_unread', false),
 						'MessagesPerPage' => static::messagesPerPageDefault($oConfig),
 						/**
 						 * The ceiling the user may choose, sent so the input can
@@ -812,6 +813,7 @@ class Actions
 					$aResult['listShowEmail'] = (bool)$oSettings->GetConf('listShowEmail', $aResult['listShowEmail']);
 					$aResult['listShowAuth'] = (bool)$oSettings->GetConf('listShowAuth', $aResult['listShowAuth']);
 					$aResult['listShowSpam'] = (bool)$oSettings->GetConf('listShowSpam', $aResult['listShowSpam']);
+					$aResult['listHighlightUnread'] = (bool)$oSettings->GetConf('listHighlightUnread', $aResult['listHighlightUnread']);
 					$aResult['ContactsAutosave'] = (bool)$oSettings->GetConf('ContactsAutosave', $aResult['ContactsAutosave']);
 					$aResult['ContactsHideNoEmail'] = (bool)$oSettings->GetConf('ContactsHideNoEmail', $aResult['ContactsHideNoEmail']);
 					$aResult['calendarWeekNumbers'] = (bool)$oSettings->GetConf('calendarWeekNumbers', $aResult['calendarWeekNumbers']);
