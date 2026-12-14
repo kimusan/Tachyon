@@ -406,6 +406,37 @@ trait Contacts
 		);
 	}
 
+	/**
+	 * The sync settings as AppData shows them, without the password. Only the
+	 * password needs the CryptKey, so a locked key (sealed with an earlier
+	 * password) must not stop the app from loading.
+	 */
+	protected function contactsSyncSettings(\Tachyon\Model\Account $oAccount) : array
+	{
+		try {
+			$aData = $this->getContactsSyncData($oAccount);
+		} catch (ClientException $e) {
+			if (\Tachyon\Notifications::CryptKeyError !== $e->getCode()) {
+				throw $e;
+			}
+			$aData = \json_decode((string) $this->StorageProvider()->Get($oAccount,
+				\Tachyon\Providers\Storage\Enumerations\StorageType::CONFIG,
+				'contacts_sync'
+			), true);
+			if (\is_array($aData) && !isset($aData['Mode'])) {
+				$aData['Mode'] = empty($aData['Enable']) ? 0 : 1;
+			}
+		}
+		$aData = $aData ?: [
+			'Mode' => 0,
+			'Url' => '',
+			'User' => ''
+		];
+		$aData['Password'] = empty($aData['Password']) ? '' : static::APP_DUMMY;
+		unset($aData['PasswordHMAC']);
+		return $aData;
+	}
+
 	protected function getContactsSyncData(\Tachyon\Model\Account $oAccount) : ?array
 	{
 //		$oAccount = $this->getAccountFromToken();
