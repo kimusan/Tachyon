@@ -645,7 +645,9 @@
 		"TYPE_JOURNAL": "Журнал",
 		"TYPE_NOTES": "Записки",
 		"TYPE_TASKS": "Задачи",
-		"TOTAL_MESSAGES": "Сообщений во всех папках:"
+		"TOTAL_MESSAGES": "Сообщений во всех папках:",
+		"MANAGE_SUBSCRIPTIONS": "Управление подписками и видимостью папок",
+		"MANAGE_SUBSCRIPTIONS_HINT": "Отображает значок глаза рядом с каждой папкой. Скрытые с его помощью папки не показываются в общем списке."
 	},
 	"SETTINGS_ACCOUNTS": {
 		"LEGEND_ACCOUNTS": "Список Аккаунтов",
