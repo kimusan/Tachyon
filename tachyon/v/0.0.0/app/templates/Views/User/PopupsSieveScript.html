@@ -36,7 +36,7 @@
 			<summary>Tests</summary>
 			<pre data-bind="text: $root.availableTests"></pre>
 		</details>
-		<textarea style="width:100%;height:60vh" data-bind="value: body, valueUpdate: 'input'"></textarea>
+		<textarea style="width:100%;height:60vh" data-bind="value: body, valueUpdate: 'input', attr: {readonly: allowFilters()}"></textarea>
 	</div>
 	<div data-bind="visible: !$root.rawActive()">
 		<table class="table table-hover list-table filters-list g-ui-user-select-none">
@@ -70,9 +70,11 @@
 	</div>
 </form>
 <footer>
-	<a class="btn" data-bind="visible: allowFilters(), click: function() { $root.toggleFiltersRaw(); }, css: {'active': $root.rawActive }" data-i18n="[title]POPUPS_SIEVE_SCRIPT/BUTTON_RAW_SCRIPT">
+	<a class="btn" data-bind="visible: allowFilters(), click: function() { $root.toggleFiltersRaw(); }, css: {'active': $root.rawActive }" data-i18n="[title]POPUPS_SIEVE_SCRIPT/BUTTON_SHOW_SCRIPT">
 		<i class="icon-file-code"></i>
 	</a>
+	<a class="btn" data-bind="visible: allowFilters(), click: function() { $root.convertToAdvanced(); }" data-i18n="POPUPS_SIEVE_SCRIPT/BUTTON_CONVERT_TO_ADVANCED"></a>
+	<a class="btn" data-bind="visible: !allowFilters(), click: function() { $root.convertToSimple(); }" data-i18n="POPUPS_SIEVE_SCRIPT/BUTTON_CONVERT_TO_SIMPLE"></a>
 <!--
 	<a class="btn" data-bind="visible: $root.rawActive, click: function() { $root.validateScript(); }">
 		<span data-i18n="POPUPS_SIEVE_SCRIPT/VALIDATE"></span>

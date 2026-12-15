@@ -1,5 +1,10 @@
 import { FilterModel } from 'Sieve/Model/Filter';
-import { SieveScriptModel } from 'Sieve/Model/Script';
+import {
+	SieveScriptModel,
+	SIEVE_FILE_NAME,
+	filtersToSieveScript,
+	rainloopScriptToFilters
+} from 'Sieve/Model/Script';
 
 import { FilterPopupView } from 'Sieve/View/Filter';
 
@@ -11,8 +16,12 @@ import {
 	capa,
 	scripts,
 	getNotification,
+	i18n,
 	Remote
 } from 'Sieve/Utils';
+
+// Comments and blank lines aside, as the header names the app that wrote it
+const sieveCode = body => body.replace(/^\s*#.*$/gm, '').replace(/\s+/g, ' ').trim();
 
 export class SieveScriptPopupView extends rl.pluginPopupView {
 	constructor() {
@@ -83,12 +92,77 @@ export class SieveScriptPopupView extends rl.pluginPopupView {
 						script.exists() || scripts.push(script);
 						script.exists(true);
 						script.hasChanges(false);
+						if (script.activateOnSave) {
+							delete script.activateOnSave;
+							self.activate(script);
+						}
 //						this.close();
 					}
 				},
 				script.toJSON()
 			);
 		}
+	}
+
+	activate(script) {
+		const name = script.name();
+		Remote.request('FiltersScriptActivate',
+			(iError, data) => iError
+				? this.errorText(data?.messageAdditional || getNotification(iError))
+				: scripts.forEach(item => item.active(item.name() === name)),
+			{name: name}
+		);
+	}
+
+	/**
+	 * The simple script as an advanced one, a new script with its Sieve code.
+	 * The simple script stays as it is on the server.
+	 */
+	convertToAdvanced() {
+		const simple = this.script(),
+			script = new SieveScriptModel();
+		script.name('filters');
+		script.body(simple.filtersToRaw());
+		script.activateOnSave = simple.active();
+		this.script(script);
+		this.rawActive(true);
+		this.saveError(false);
+		this.errorText('');
+	}
+
+	/**
+	 * Only the filters a simple script wrote, with their data in comments, can
+	 * be read back. Anything else in the script is lost, so say so first.
+	 */
+	convertToSimple() {
+		const script = this.script(),
+			body = script.body(),
+			filters = rainloopScriptToFilters(body);
+		this.errorText('');
+		if (!filters.length) {
+			this.errorText(i18n('POPUPS_SIEVE_SCRIPT/CONVERT_NO_FILTERS'));
+			return;
+		}
+		let simple = scripts.find(item => item.allowFilters()),
+			desc = [i18n('POPUPS_SIEVE_SCRIPT/CONVERT_TO_SIMPLE_DESC', {COUNT: filters.length})];
+		sieveCode(body) === sieveCode(filtersToSieveScript(filters))
+			|| desc.push(i18n('POPUPS_SIEVE_SCRIPT/CONVERT_LOSES'));
+		simple?.filters().length && desc.push(i18n('POPUPS_SIEVE_SCRIPT/CONVERT_REPLACES'));
+		rl.app.ask.showModal([
+			desc.map(line => '<p>' + line + '</p>').join(''),
+			() => {
+				if (!simple) {
+					simple = new SieveScriptModel();
+					simple.name(SIEVE_FILE_NAME);
+				}
+				simple.filters(filters);
+				simple.body(simple.filtersToRaw());
+				simple.activateOnSave = script.active();
+				this.script(simple);
+				this.rawActive(false);
+				this.saveScript();
+			}
+		]);
 	}
 
 	deleteFilter(filter) {

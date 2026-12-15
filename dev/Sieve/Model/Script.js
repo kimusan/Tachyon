@@ -2,10 +2,10 @@ import { AbstractModel } from 'Sieve/Model/Abstract';
 import { FilterModel } from 'Sieve/Model/Filter';
 import { koArrayWithDestroy } from 'Sieve/Utils';
 
-const SIEVE_FILE_NAME = 'rainloop.user';
+export const SIEVE_FILE_NAME = 'rainloop.user';
 
 // collectionToFileString
-function filtersToSieveScript(filters)
+export function filtersToSieveScript(filters)
 {
 	let eol = '\r\n',
 		split = /.{0,74}/g,
@@ -228,7 +228,7 @@ function filtersToSieveScript(filters)
 }
 
 // fileStringToCollection
-function rainloopScriptToFilters(script)
+export function rainloopScriptToFilters(script)
 {
 	let regex = /BEGIN:HEADER([\s\S]+?)END:HEADER/gm,
 		filters = [],
