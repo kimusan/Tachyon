@@ -86,5 +86,9 @@ export const
 			result.push(':value');
 			result.push(':count');
 		}
+		// draft-ietf-sieve-regex, written by the simple filters
+		if (capa.includes('regex') || !validOnly) {
+			result.push(':regex');
+		}
 		return result;
 	};

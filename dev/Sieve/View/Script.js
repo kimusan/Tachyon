@@ -3,7 +3,8 @@ import {
 	SieveScriptModel,
 	SIEVE_FILE_NAME,
 	filtersToSieveScript,
-	rainloopScriptToFilters
+	rainloopScriptToFilters,
+	sieveScriptToFilters
 } from 'Sieve/Model/Script';
 
 import { FilterPopupView } from 'Sieve/View/Filter';
@@ -131,22 +132,39 @@ export class SieveScriptPopupView extends rl.pluginPopupView {
 	}
 
 	/**
-	 * Only the filters a simple script wrote, with their data in comments, can
-	 * be read back. Anything else in the script is lost, so say so first.
+	 * A script the simple editor wrote is read back from the filter data in its
+	 * comments. Any other script, such as one from Roundcube, is parsed rule by
+	 * rule. Anything that does not fit is lost, so say so first.
 	 */
 	convertToSimple() {
 		const script = this.script(),
-			body = script.body(),
-			filters = rainloopScriptToFilters(body);
+			body = script.body();
+		let filters, lost = [];
 		this.errorText('');
+		try {
+			if (body.includes('RAINLOOP:SIEVE')) {
+				filters = rainloopScriptToFilters(body);
+			} else {
+				({filters, lost} = sieveScriptToFilters(body));
+			}
+		} catch (e) {
+			this.errorText(e.message);
+			return;
+		}
 		if (!filters.length) {
 			this.errorText(i18n('POPUPS_SIEVE_SCRIPT/CONVERT_NO_FILTERS'));
 			return;
 		}
 		let simple = scripts.find(item => item.allowFilters()),
 			desc = [i18n('POPUPS_SIEVE_SCRIPT/CONVERT_TO_SIMPLE_DESC', {COUNT: filters.length})];
-		sieveCode(body) === sieveCode(filtersToSieveScript(filters))
-			|| desc.push(i18n('POPUPS_SIEVE_SCRIPT/CONVERT_LOSES'));
+		if (lost.length) {
+			// The names come from the script, and the dialog shows HTML
+			desc.push(i18n('POPUPS_SIEVE_SCRIPT/CONVERT_LOST_RULES', {
+				RULES: lost.map(name => name.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')).join(', ')
+			}));
+		} else if (body.includes('RAINLOOP:SIEVE') && sieveCode(body) !== sieveCode(filtersToSieveScript(filters))) {
+			desc.push(i18n('POPUPS_SIEVE_SCRIPT/CONVERT_LOSES'));
+		}
 		simple?.filters().length && desc.push(i18n('POPUPS_SIEVE_SCRIPT/CONVERT_REPLACES'));
 		rl.app.ask.showModal([
 			desc.map(line => '<p>' + line + '</p>').join(''),

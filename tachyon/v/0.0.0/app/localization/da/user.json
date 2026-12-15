@@ -452,9 +452,11 @@
 		"BUTTON_SHOW_SCRIPT": "Vis Sieve-script",
 		"BUTTON_CONVERT_TO_ADVANCED": "Konvertér til avanceret script",
 		"BUTTON_CONVERT_TO_SIMPLE": "Konvertér til simpelt script",
-		"CONVERT_NO_FILTERS": "Dette script har ingen filtre, som den simple editor kan læse. Kun scripts skrevet af den simple editor kan konverteres.",
+		"CONVERT_NO_FILTERS": "Dette script har ingen regler, som den simple editor kan vise.",
 		"CONVERT_TO_SIMPLE_DESC": "Konvertér til det simple script med %COUNT% filtre?",
 		"CONVERT_LOSES": "Alt andet i dette script går tabt: regler skrevet i hånden og ændringer lavet direkte i et filters Sieve-kode.",
+		"CONVERT_LOST_RULES": "Disse regler kan ikke vises i den simple editor og bliver udeladt: %RULES%",
+		"CONVERT_RULE": "Regel %N%",
 		"CONVERT_REPLACES": "Filtrene i det nuværende simple script bliver erstattet.",
 		"CAPABILITY_LABEL": "Egenskaber",
 		"CHANGES_NEED_TO_BE_SAVED_DESC": "Disse ændringer skal gemmes på serveren."
