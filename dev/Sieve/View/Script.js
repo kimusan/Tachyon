@@ -222,6 +222,9 @@ export class SieveScriptPopupView extends rl.pluginPopupView {
 				filter = el && ko.dataFor(el);
 			filter && this.editFilter(filter);
 		});
+		// The popup is translated when it opens. A conversion swaps the script
+		// while it is open, and everything inside "with: script" is rendered anew.
+		this.script.subscribe(() => ko.bindingHandlers.i18nUpdate.update(oDom, () => 0));
 	}
 
 	beforeShow(oScript) {
