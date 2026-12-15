@@ -148,7 +148,16 @@ trait Accounts
 
 	public function DoAccountUnread(): array
 	{
-		$oImapClient = $this->loadAdditionalAccountImapClient($this->GetActionParam('email', ''));
+		$sEmail = $this->GetActionParam('email', '');
+		$oMainAccount = $this->getMainAccountFromToken();
+		// From inside an additional account, the main account is asked for too
+		if (IDN::emailToAscii($sEmail) === $oMainAccount->Email()) {
+			$oImapClient = new \MailSo\Imap\ImapClient;
+			$oImapClient->SetLogger($this->Logger());
+			$this->imapConnect($oMainAccount, false, $oImapClient);
+		} else {
+			$oImapClient = $this->loadAdditionalAccountImapClient($sEmail);
+		}
 		$oInfo = $oImapClient->FolderStatus('INBOX');
 		return $this->DefaultResponse([
 			'unreadEmails' => \max(0, $oInfo->UNSEEN)

@@ -15,6 +15,7 @@ import { attachmentDownload } from 'Common/Links';
 import { AccountModel } from 'Model/Account';
 import { IdentityModel } from 'Model/Identity';
 import { AccountUserStore } from 'Stores/User/Account';
+import { FolderUserStore } from 'Stores/User/Folder';
 import { IdentityUserStore } from 'Stores/User/Identity';
 import { isArray } from 'Common/Utils';
 
@@ -52,6 +53,13 @@ loadAccountsAndIdentities = () => {
 			// IdentityUserStore here, which holds the active account's identities.
 			AccountUserStore.unshift(new AccountModel(SettingsGet('mainEmail'),
 				SettingsGet('mainAccountName') || SettingsGet('mainIdentityName') || '', false));
+
+			// The INBOX count of the account you are in is usually announced
+			// while the folders load, before this list exists
+			const email = AccountUserStore.email();
+			AccountUserStore.find(account => account.email === email)
+				?.unreadEmails(FolderUserStore.foldersInboxUnreadCount() || null);
+			AccountUserStore.fetchUnread();
 
 			items = oData.Result.Identities;
 			IdentityUserStore(isArray(items)

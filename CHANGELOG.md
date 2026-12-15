@@ -47,6 +47,7 @@
 - **Give unread messages a light background** (Settings, General). Most themes show unread messages only in bold; this tints them slightly, in light and dark themes alike. Off by default, and admins can turn it on for everyone with `mail_list_highlight_unread`. A theme can set `--unread-highlight` to use its own colour
 
 ### Fixed
+- Unread counts in the account list were fetched once, 3 to 30 seconds after the page loaded, and never again, so mail that came in later did not show until a reload. They now refresh with the check mail interval. The count of the account you are in no longer goes missing when its INBOX loads before the account list, and the main account shows its count while you are in an additional account
 - PHP 8.5 logged a deprecation notice for `PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT` on every MySQL connection, in core and in the change-password PDO driver. They now use `Pdo\Mysql::ATTR_*` where it exists. Reported by @domoxs (#252)
 - An address book whose CryptKey was locked (sealed with an earlier password) came back empty without an error. It now shows with sync off, and a sync asks for the old password. By @Alphix (#257, #263)
 - A CalDAV URL pointing at one calendar, such as Nextcloud's `.../calendars/user1/personal/`, synced every calendar of the account. Reported by @lvarnava (#260)

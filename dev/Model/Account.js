@@ -1,7 +1,6 @@
 import { AbstractModel } from 'Knoin/AbstractModel';
 import { addObservablesTo } from 'External/ko';
 import Remote from 'Remote/User/Fetch';
-import { SettingsUserStore } from 'Stores/User/Settings';
 
 export class AccountModel extends AbstractModel {
 	/**
@@ -22,10 +21,6 @@ export class AccountModel extends AbstractModel {
 			askDelete: false,
 			isAdditional: isAdditional
 		});
-
-		// Load at random between 3 and 30 seconds
-		SettingsUserStore.showUnreadCount() && isAdditional
-		&& setTimeout(()=>this.fetchUnread(), (Math.ceil(Math.random() * 10)) * 3000);
 	}
 
 	label() {

@@ -5,6 +5,7 @@ import { SettingsGet } from 'Common/Globals';
 import { isArray, arrayLength, pInt } from 'Common/Utils';
 import { SettingsUserStore } from 'Stores/User/Settings';
 import { FolderUserStore } from 'Stores/User/Folder';
+import { AccountUserStore } from 'Stores/User/Account';
 import { MessagelistUserStore } from 'Stores/User/Messagelist';
 
 import Remote from 'Remote/User/Fetch';
@@ -24,6 +25,7 @@ setRefreshFoldersInterval = minutes => {
 		folderInformation(iF);
 		iF === cF || folderInformation(cF);
 		folderInformationMultiply();
+		AccountUserStore.fetchUnread();
 	}, refreshFoldersInterval);
 },
 
