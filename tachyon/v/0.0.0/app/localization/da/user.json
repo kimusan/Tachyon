@@ -196,7 +196,8 @@
 		"TAGS": "Tags",
 		"NEW_TAG": "Ny Label",
 		"ENABLE_TRACKING_LINKS": "Tillad sporingslinks",
-		"TRACKING_ENABLED": "Links spores nu, når der klikkes på dem!"
+		"TRACKING_ENABLED": "Links spores nu, når der klikkes på dem!",
+		"TRACKING_PIXELS_BLOCKED": "Sporingspixels blokeret:"
 	},
 	"MESSAGE_TAGS": {
 		"$important": "Vigtigt",

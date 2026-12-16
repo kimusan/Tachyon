@@ -87,6 +87,38 @@ const
 	// rfc3966
 	tel = /(tel:(\+[0-9().-]+|[0-9*#().-]+(;phone-context=\+[0-9+().-]+)?))/g,
 
+	/**
+	 * Addresses that only count opens, never a picture anyone sees, so an image
+	 * from one is hidden whatever its size. Paths are kept narrow: a whole host
+	 * would also hide the real images some newsletter services serve from it.
+	 */
+	openTrackers = [
+		/email\.microsoftemail\.com\/open/i,
+		/github\.com\/notifications\/beacon\//i,
+		/\/track\/open/i, // mandrillapp.com list-manage.com
+		/google-analytics\.com/i,
+		/\/wf\/open\?upn=/i, // SendGrid
+		/\/I0\/[0-9a-f]{16}-[0-9a-f]{8}-/i, // Amazon SES (awstrack.me)
+		/\.mjt\.lu\/oo\//i, // Mailjet
+		/pstmrk\.it\/open/i, // Postmark
+		/\/on\.jsp\?/i, // Constant Contact (rs6.net)
+		/\/e2t\/(o|to)\//i, // HubSpot
+		/t\.hubspotemail\.net/i,
+		/convertkit-mail\d?\.com\/o\//i,
+		/\/lt\.php\?.*\bl=open/i, // ActiveCampaign
+		/openrate\.aweber\.com/i,
+		/\.sparkpostmail\d*\.com\/q\//i,
+		/\/open\.aspx\?/i, // Salesforce Marketing Cloud (exct.net)
+		/sailthru\.com\/trk/i,
+		/\/tools\/emails\/open\//i, // Shopify
+		/emltrk\.com/i, // Litmus
+		/mailtrack\.io\/trace\/mail\/|mltrk\.io\/pixel\//i,
+		/mailstat\.us\/tr/i, // Boomerang
+		/t\.yesware\.com/i,
+		/mailfoogae\.appspot\.com/i, // Streak
+		/r\.superhuman\.com/i
+	],
+
 	// Strip tracking
 	/** TODO: implement other url strippers like from
 	 * https://www.bleepingcomputer.com/news/security/new-firefox-privacy-feature-strips-urls-of-tracking-parameters/
@@ -270,6 +302,7 @@ export const
 			result = {
 				hasExternals: false,
 				tracking: false,
+				trackingPixels: 0,
 				linkedData: []
 			},
 
@@ -466,6 +499,8 @@ export const
 //			 || (oStyle.maxWidth && 1 > parseFloat(oStyle.maxWidth)
 //			 || ('0' === oStyle.opacity
 			) {
+				// A hidden remote image can only be there to count the open
+				'IMG' === name && httpre.test(oElement.getAttribute('src') || '') && ++result.trackingPixels;
 				oElement.remove();
 				return;
 			}
@@ -596,18 +631,15 @@ export const
 							&& ((oStyle.maxHeight && 3 > cssPixels(oStyle.maxHeight))
 								|| (oStyle.maxWidth && 3 > cssPixels(oStyle.maxWidth))
 								|| (oStyle.width && 2 > cssPixels(oStyle.width))
-								|| [
-									'email.microsoftemail.com/open',
-									'github.com/notifications/beacon/',
-									'/track/open', // mandrillapp.com list-manage.com
-									'google-analytics.com'
-								].filter(uri => value.toLowerCase().includes(uri)).length
+								|| openTrackers.some(re => re.test(value))
+								// Invisible, yet a browser still loads it
+								|| (oStyle.opacity && 0.01 > parseFloat(oStyle.opacity))
 						)) {
 							skipStyle = true;
 							oStyle.display = 'none';
 	//						setAttribute('style', 'display:none');
 							setAttribute('data-x-src-hidden', value);
-	//						result.tracking = true;
+							++result.trackingPixels;
 						}
 						else if (httpre.test(value))
 						{

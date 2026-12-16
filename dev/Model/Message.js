@@ -183,6 +183,7 @@ export class MessageModel extends AbstractModel {
 			hasImages: false,
 			hasExternals: false,
 			hasTracking: false,
+			trackingPixels: 0,
 
 			encrypted: false,
 
@@ -478,6 +479,7 @@ export class MessageModel extends AbstractModel {
 				this.hasExternals(result.hasExternals);
 				this.hasImages(!!result.hasExternals);
 				this.hasTracking(!!result.tracking);
+				this.trackingPixels(result.trackingPixels);
 				this.linkedData(result.linkedData);
 				body.innerHTML = result.html;
 				if (!this.isSpam && FolderUserStore.spamFolder() != this.folder) {
@@ -498,6 +500,7 @@ export class MessageModel extends AbstractModel {
 					)
 				);
 				this.hasImages(false);
+				this.trackingPixels(0);
 			}
 			body.classList.toggle('html', html);
 			body.classList.toggle('plain', !html);
