@@ -65,3 +65,22 @@ test('a hidden pixel is counted for the message view', () => {
 		'tachyon/v/0.0.0/app/templates/Views/User/MailMessageView.html'), 'utf8');
 	assert.match(view, /visible: message\(\)\.trackingPixels\(\)/);
 });
+
+// A pixel sized in a <style> block, `.px{width:1px;height:1px}`, was not seen:
+// the check only read the image's own style. The rules are read before the
+// element walk renames or drops the classes they match on, and whether styles
+// are allowed or not. Checked in a browser, as node has no CSS parser:
+// .px{width:1px}, td.spacer img{max-height:0} and .fade{opacity:0} match;
+// width:120px, width:100% and sizes inside @media do not.
+test('images sized into pixels by a <style> block are hidden', () => {
+	assert.match(html, /^\tcssPixelImages = root => \{/m, 'no cssPixelImages() in dev/Common/Html.js');
+	const walk = html.indexOf("[...tmpl.content.querySelectorAll('*')].forEach(oElement =>");
+	const scan = html.indexOf('const cssPixelImgs = cssPixelImages(tmpl.content);');
+	const strip = html.indexOf("':not('+allowedTags+'),a:empty,span:empty'");
+	assert.ok(-1 < scan && scan < strip && scan < walk,
+		'the <style> rules are read after tags or classes are already gone');
+	assert.match(html, /openTrackers\.some\(re => re\.test\(value\)\)\n\t+\|\| cssPixelImgs\.has\(oElement\)/);
+	// Not tied to allowStyles(), which only decides whether the block is kept
+	assert.doesNotMatch(html.slice(html.indexOf('cssPixelImages = root =>'), html.indexOf('return images;')),
+		/allowStyles/);
+});

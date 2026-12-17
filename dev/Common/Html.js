@@ -276,6 +276,31 @@ const
 		}
 
 		return css;
+	},
+
+	/**
+	 * The images a <style> block sizes or fades into a tracking pixel, read
+	 * whether styles are allowed or not. Rules in @media blocks are left out:
+	 * they size images for one screen or another on purpose.
+	 */
+	cssPixelImages = root => {
+		const images = new Set(), style = createElement('i').style;
+		root.querySelectorAll('style').forEach(block =>
+			parseCSS(block.textContent).forEach(rule => {
+				style.cssText = rule.rules || '';
+				if ((style.width && 2 > cssPixels(style.width))
+				 || (style.height && 2 > cssPixels(style.height))
+				 || (style.maxWidth && 3 > cssPixels(style.maxWidth))
+				 || (style.maxHeight && 3 > cssPixels(style.maxHeight))
+				 || (style.opacity && 0.01 > parseFloat(style.opacity))
+				) try {
+					root.querySelectorAll(rule.selector).forEach(el => 'IMG' === el.tagName && images.add(el));
+				} catch {
+					// A selector this browser does not know
+				}
+			})
+		);
+		return images;
 	};
 
 export const
@@ -426,6 +451,9 @@ export const
 			&& 'XML' !== oElement.tagName
 			&& replaceWithChildren(oElement)
 		);
+
+		// Before the classes the rules match on are renamed or dropped
+		const cssPixelImgs = cssPixelImages(tmpl.content);
 
 		tmpl.content.querySelectorAll(
 			':not('+allowedTags+'),a:empty,span:empty'
@@ -632,6 +660,7 @@ export const
 								|| (oStyle.maxWidth && 3 > cssPixels(oStyle.maxWidth))
 								|| (oStyle.width && 2 > cssPixels(oStyle.width))
 								|| openTrackers.some(re => re.test(value))
+								|| cssPixelImgs.has(oElement)
 								// Invisible, yet a browser still loads it
 								|| (oStyle.opacity && 0.01 > parseFloat(oStyle.opacity))
 						)) {

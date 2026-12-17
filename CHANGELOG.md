@@ -45,7 +45,7 @@
 
 ### Added
 - **Give unread messages a light background** (Settings, General). Most themes show unread messages only in bold; this tints them slightly, in light and dark themes alike. Off by default, and admins can turn it on for everyone with `mail_list_highlight_unread`. A theme can set `--unread-highlight` to use its own colour
-- **More tracking pixels blocked, and a count of them.** Images from the open-tracking addresses of SendGrid, Amazon SES, HubSpot, Mailjet, Postmark, Constant Contact, ActiveCampaign, Salesforce and others are hidden like tiny images, so "Display external images" or a whitelisted sender no longer loads them, and neither does an image made invisible with `opacity`. The message view shows how many were blocked
+- **More tracking pixels blocked, and a count of them.** Images from the open-tracking addresses of SendGrid, Amazon SES, HubSpot, Mailjet, Postmark, Constant Contact, ActiveCampaign, Salesforce and others are hidden like tiny images, so "Display external images" or a whitelisted sender no longer loads them, and neither does an image made invisible with `opacity` or sized into a pixel by a `<style>` block. The message view shows how many were blocked
 
 ### Fixed
 - Text typed into the Sieve view of the simple filter script was thrown away on save, as that script is always written from its filters. The view is read-only now, and the script popup can convert the simple script to an advanced one and back. Converting to simple keeps the filters the simple editor wrote and warns first when anything else in the script would be lost, so a filter script copied from another account can be pasted into a new advanced script and converted (#259)
