@@ -196,7 +196,8 @@
 		"TAGS": "Метки",
 		"NEW_TAG": "Новая метка",
 		"ENABLE_TRACKING_LINKS": "Включить отслеживание ссылок",
-		"TRACKING_ENABLED": "Теперь клики по ссылкам отслеживаются!"
+		"TRACKING_ENABLED": "Теперь клики по ссылкам отслеживаются!",
+		"TRACKING_PIXELS_BLOCKED": "Заблокировано пикселей отслеживания:"
 	},
 	"MESSAGE_TAGS": {
 		"$important": "Важное",
