@@ -635,7 +635,6 @@
 		"HELP_DELETE_FOLDER": "Ordner löschen",
 		"HELP_SHOW_HIDE_FOLDER": "Ordner ein-/ausblenden",
 		"HELP_CHECK_FOR_NEW_MESSAGES": "Auf neue Nachrichten prüfen/nicht prüfen",
-		"HIDE_UNSUBSCRIBED": "Nicht abonnierte Ordner ausblenden",
 		"UNHIDE_KOLAB_FOLDERS": "Kolab Ordner anzeigen",
 		"TYPE_CALENDAR": "Kalender",
 		"TYPE_CONFIGURATION": "Konfiguration",
