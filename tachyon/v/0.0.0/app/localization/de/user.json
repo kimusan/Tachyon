@@ -99,9 +99,9 @@
 		"ARCHIVE_NAME": "Archiv"
 	},
 	"IMAP": {
-		"ACL_RIGHTS": "Rights",
-		"ACL_A": "Administer",
-		"ACL_E": "Expunge",
+		"ACL_RIGHTS": "Rechte",
+		"ACL_A": "Verwalten",
+		"ACL_E": "Endgültig löschen",
 		"ACL_I": "Nachrichten einfügen",
 		"ACL_K": "Unterordner anlegen",
 		"ACL_L": "Nachrichten anzeigen",
@@ -196,7 +196,8 @@
 		"TAGS": "Schlagworte",
 		"NEW_TAG": "Neues Schlagwort",
 		"ENABLE_TRACKING_LINKS": "Aktiviere Tracking-Links",
-		"TRACKING_ENABLED": "Tracking-Links sind nun aktiv!"
+		"TRACKING_ENABLED": "Tracking-Links sind nun aktiv!",
+		"TRACKING_PIXELS_BLOCKED": "Blockierte Tracking-Pixel:"
 	},
 	"MESSAGE_TAGS": {
 		"$important": "Wichtig",
@@ -449,7 +450,15 @@
 		"TITLE_CREATE": "Skript erstellen",
 		"TITLE_EDIT": "Skript bearbeiten",
 		"BUTTON_ADD_FILTER": "Filter hinzufügen",
-		"BUTTON_RAW_SCRIPT": "Benutzerdefiniertes Skript verwenden",
+		"BUTTON_SHOW_SCRIPT": "Sieve-Skript anzeigen",
+		"BUTTON_CONVERT_TO_ADVANCED": "In erweitertes Skript umwandeln",
+		"BUTTON_CONVERT_TO_SIMPLE": "In einfaches Skript umwandeln",
+		"CONVERT_NO_FILTERS": "Dieses Skript enthält keine Regeln, die der einfache Editor anzeigen kann.",
+		"CONVERT_TO_SIMPLE_DESC": "In das einfache Skript mit %COUNT% Filtern umwandeln?",
+		"CONVERT_LOSES": "Alles andere in diesem Skript geht verloren: von Hand geschriebene Regeln und Änderungen direkt am Sieve-Code eines Filters.",
+		"CONVERT_LOST_RULES": "Diese Regeln kann der einfache Editor nicht anzeigen, sie werden weggelassen: %RULES%",
+		"CONVERT_RULE": "Regel %N%",
+		"CONVERT_REPLACES": "Die Filter im aktuellen einfachen Skript werden ersetzt.",
 		"CAPABILITY_LABEL": "Unterstützte Module",
 		"CHANGES_NEED_TO_BE_SAVED_DESC": "Die Änderungen müssen auf dem Server gespeichert werden."
 	},
@@ -597,7 +606,8 @@
 		"REPLY_FROM_ALIAS_HELP": "Nur für Adressen auf Ihren eigenen Domains, niemals für Mailinglisten und nur dann, wenn Ihr Mailserver die Zustellung der Nachricht an diese Adresse aufgezeichnet hat.",
 		"LIST_SHOW_EMAIL": "Absenderadresse neben dem Namen anzeigen",
 		"LIST_SHOW_AUTH": "SPF-, DKIM- und DMARC-Ergebnisse anzeigen",
-		"LIST_SHOW_SPAM": "Spam-Bewertung anzeigen"
+		"LIST_SHOW_SPAM": "Spam-Bewertung anzeigen",
+		"LIST_HIGHLIGHT_UNREAD": "Ungelesene Nachrichten hell hinterlegen"
 	},
 	"SETTINGS_CONTACTS": {
 		"LABEL_CONTACTS_AUTOSAVE": "Empfänger automatisch zu Ihrem Adressbuch hinzuzufügen",
@@ -635,6 +645,8 @@
 		"HELP_DELETE_FOLDER": "Ordner löschen",
 		"HELP_SHOW_HIDE_FOLDER": "Ordner ein-/ausblenden",
 		"HELP_CHECK_FOR_NEW_MESSAGES": "Auf neue Nachrichten prüfen/nicht prüfen",
+		"MANAGE_SUBSCRIPTIONS": "Ordnerabonnements und Sichtbarkeit verwalten",
+		"MANAGE_SUBSCRIPTIONS_HINT": "Zeigt neben jedem Ordner ein Augensymbol. Damit ausgeblendete Ordner erscheinen nicht in der Ordnerliste.",
 		"UNHIDE_KOLAB_FOLDERS": "Kolab Ordner anzeigen",
 		"TYPE_CALENDAR": "Kalender",
 		"TYPE_CONFIGURATION": "Konfiguration",
