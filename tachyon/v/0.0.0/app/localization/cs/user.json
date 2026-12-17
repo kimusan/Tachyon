@@ -435,7 +435,6 @@
 		"TITLE_CREATE": "Vytvořit skript",
 		"TITLE_EDIT": "Upravit skript",
 		"BUTTON_ADD_FILTER": "Přidat filtr",
-		"BUTTON_RAW_SCRIPT": "Použít vlastní uživatelský skript",
 		"CAPABILITY_LABEL": "Schopnost",
 		"CHANGES_NEED_TO_BE_SAVED_DESC": "Tyto změny musí být uloženy na server."
 	},

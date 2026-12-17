@@ -398,7 +398,6 @@
 		"TITLE_CREATE": "Create Script",
 		"TITLE_EDIT": "Edit Script",
 		"BUTTON_ADD_FILTER": "Add a Filter",
-		"BUTTON_RAW_SCRIPT": "Use Custom User Script",
 		"CAPABILITY_LABEL": "Capabilities",
 		"CHANGES_NEED_TO_BE_SAVED_DESC": "These changes need to be saved to the server."
 	},

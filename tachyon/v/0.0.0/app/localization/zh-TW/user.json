@@ -386,7 +386,6 @@
     "TITLE_CREATE": "建立指令檔",
     "TITLE_EDIT": "編輯指令檔",
     "BUTTON_ADD_FILTER": "新增篩選器",
-    "BUTTON_RAW_SCRIPT": "使用自訂使用者指令檔",
     "CAPABILITY_LABEL": "功能",
     "CHANGES_NEED_TO_BE_SAVED_DESC": "這些變更需要儲存於伺服器。"
   },

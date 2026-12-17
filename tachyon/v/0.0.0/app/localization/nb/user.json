@@ -449,7 +449,6 @@
 		"TITLE_CREATE": "Lag skript",
 		"TITLE_EDIT": "Rediger skript",
 		"BUTTON_ADD_FILTER": "Legg til filter",
-		"BUTTON_RAW_SCRIPT": "Bruk selvvalgt skript",
 		"CAPABILITY_LABEL": "Muligheter",
 		"CHANGES_NEED_TO_BE_SAVED_DESC": "Endringer må lagres på tjeneren."
 	},

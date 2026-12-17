@@ -531,7 +531,6 @@
     "TITLE_CREATE": "Créer un script",
     "TITLE_EDIT": "Éditer un script",
     "BUTTON_ADD_FILTER": "Ajouter un filtre",
-    "BUTTON_RAW_SCRIPT": "Utiliser le script d'un utilisateur",
     "CAPABILITY_LABEL": "Capacité",
     "CHANGES_NEED_TO_BE_SAVED_DESC": "Ces changements doivent être enregistrés sur le serveur."
   },

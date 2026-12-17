@@ -387,7 +387,6 @@
     "TITLE_CREATE": "Buat Skrip",
     "TITLE_EDIT": "Ubah Skrip",
     "BUTTON_ADD_FILTER": "Tambah Filter",
-    "BUTTON_RAW_SCRIPT": "Gunakan Skrip Kustom Pengguna",
     "CAPABILITY_LABEL": "Kemampuan (Capabilities)",
     "CHANGES_NEED_TO_BE_SAVED_DESC": "Perubahan ini perlu disimpan ke server."
   },

@@ -386,7 +386,6 @@
     "TITLE_CREATE": "Створити скрипт",
     "TITLE_EDIT": "Редагувати скрипт",
     "BUTTON_ADD_FILTER": "Додати фільтр",
-    "BUTTON_RAW_SCRIPT": "Використати користувацький скрипт",
     "CAPABILITY_LABEL": "Можливості",
     "CHANGES_NEED_TO_BE_SAVED_DESC": "Ці зміни потрібно зберегти на сервері."
   },

@@ -386,7 +386,6 @@
 		"TITLE_CREATE": "创建脚本",
 		"TITLE_EDIT": "编辑脚本",
 		"BUTTON_ADD_FILTER": "添加筛选条件",
-		"BUTTON_RAW_SCRIPT": "使用自定义脚本",
 		"CAPABILITY_LABEL": "能力",
 		"CHANGES_NEED_TO_BE_SAVED_DESC": "这些更改需要保存。"
 	},

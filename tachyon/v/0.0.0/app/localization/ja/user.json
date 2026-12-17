@@ -386,7 +386,6 @@
     "TITLE_CREATE": "スクリプトを新規作成",
     "TITLE_EDIT": "スクリプトを編集",
     "BUTTON_ADD_FILTER": "フィルターを追加",
-    "BUTTON_RAW_SCRIPT": "ユーザが作成したカスタムスクリプトを使用する",
     "CAPABILITY_LABEL": "機能",
     "CHANGES_NEED_TO_BE_SAVED_DESC": "これらの変更はサーバに保存する必要があります"
   },

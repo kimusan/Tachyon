@@ -449,7 +449,6 @@
 		"TITLE_CREATE": "Utwórz skrypt",
 		"TITLE_EDIT": "Edytuj skrypt",
 		"BUTTON_ADD_FILTER": "Dodaj filtr",
-		"BUTTON_RAW_SCRIPT": "Użyj własnego skryptu użytkownika",
 		"CAPABILITY_LABEL": "Możliwości",
 		"CHANGES_NEED_TO_BE_SAVED_DESC": "Zmiany te muszą zostać zapisane na serwerze."
 	},

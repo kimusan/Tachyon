@@ -449,7 +449,6 @@
 		"TITLE_CREATE": "Создать сценарий",
 		"TITLE_EDIT": "Редактировать сценарий",
 		"BUTTON_ADD_FILTER": "Добавить фильтр",
-		"BUTTON_RAW_SCRIPT": "Использовать собственный сценарий",
 		"CAPABILITY_LABEL": "Возможности",
 		"CHANGES_NEED_TO_BE_SAVED_DESC": "Эти изменения необходимо сохранить на сервере.",
 		"BUTTON_SHOW_SCRIPT": "Показать скрипт Sieve",

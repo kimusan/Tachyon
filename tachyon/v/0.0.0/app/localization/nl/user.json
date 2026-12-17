@@ -386,7 +386,6 @@
     "TITLE_CREATE": "Script toevoegen",
     "TITLE_EDIT": "Script aanpassen",
     "BUTTON_ADD_FILTER": "Filter toevoegen",
-    "BUTTON_RAW_SCRIPT": "Maak een custom script",
     "CAPABILITY_LABEL": "Mogelijkheden",
     "CHANGES_NEED_TO_BE_SAVED_DESC": "Wijzigingen moeten nog opgeslagen worden op de server."
   },

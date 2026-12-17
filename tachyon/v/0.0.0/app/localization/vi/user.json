@@ -386,7 +386,6 @@
     "TITLE_CREATE": "Tạo Script",
     "TITLE_EDIT": "Chỉnh sửa Script",
     "BUTTON_ADD_FILTER": "Thêm một tấm lọc",
-    "BUTTON_RAW_SCRIPT": "Dùng Script tùy chỉnh của người dùng",
     "CAPABILITY_LABEL": "Khả năng",
     "CHANGES_NEED_TO_BE_SAVED_DESC": "Những thay đổi này cần được lưu vào máy chủ."
   },
