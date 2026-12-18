@@ -167,7 +167,10 @@ class RRuleIterator implements \Iterator
      */
     private function pastUpperLimit(): bool
     {
-        return $this->currentDate > new \DateTimeImmutable('@'.self::dateUpperLimit);
+        // Built once: the daily loop asks for every hour it steps through.
+        static $upperLimit = new \DateTimeImmutable('@'.self::dateUpperLimit);
+
+        return $this->currentDate > $upperLimit;
     }
 
     /* End of Iterator implementation }}} */
@@ -434,6 +437,20 @@ class RRuleIterator implements \Iterator
                 $this->currentDate = null;
 
                 return;
+            }
+
+            // Tachyon: no hour of a day that BYDAY or BYMONTH rules out can
+            // match, so go to its last hour and let the next step move on to
+            // the next day, instead of stepping through all 24 of them.
+            if ($this->byHour && (
+                ($this->byDay && !in_array((int) $currentDay, $recurrenceDays, true))
+                || ($this->byMonth && !in_array($currentMonth, $recurrenceMonths, true))
+            )) {
+                $this->currentDate = $this->currentDate->setTime(
+                    23,
+                    (int) $this->currentDate->format('i'),
+                    (int) $this->currentDate->format('s')
+                );
             }
         } while (
             ($this->byDay && !in_array((int) $currentDay, $recurrenceDays, true))
