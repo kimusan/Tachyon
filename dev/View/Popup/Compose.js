@@ -1085,8 +1085,10 @@ export class ComposePopupView extends AbstractViewPopup {
 						const autocrypt = new MimeHeaderAutocryptModel(value);
 						if (autocrypt.addr && autocrypt.keydata
 						 && !PgpUserStore.hasPublicKeyForEmails([autocrypt.addr])) {
+							// Anyone can write any From, so only a sender whose domain
+							// signed the message (DKIM, as the trusted server saw it)
 							const key = await autocryptPublicKey(autocrypt.pem(), autocrypt.addr,
-								oLastMessage.from.map(email => email.email));
+								oLastMessage.from.filter(email => 'pass' === email.dkimStatus).map(email => email.email));
 							key && PgpUserStore.importKey(key, true, true);
 //							key && showScreenPopup(OpenPgpImportPopupView, [key])
 						}
