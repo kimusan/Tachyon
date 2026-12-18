@@ -101,4 +101,14 @@ check(occurrences('FREQ=HOURLY;INTERVAL=12;BYMONTH=3')
 // A month the rule never reaches ends the series instead of walking to 9999
 check(occurrences('FREQ=MONTHLY;INTERVAL=12;BYMONTH=3') === ['2026-01-05 10:00 Mon'], 'unreachable BYMONTH');
 
+// SECONDLY and MINUTELY never advanced, so an EXDATE on the start trapped the
+// iterator; no calendar app makes them, so they are refused as invalid
+check(refused('FREQ=MINUTELY'), 'minutely accepted');
+check(refused('FREQ=SECONDLY;COUNT=5'), 'secondly accepted');
+try {
+	occurrences('FREQ=MINUTELY', '20260105T100000Z', 3, "EXDATE:20260105T100000Z\r\n");
+	check(false, 'minutely with EXDATE accepted');
+} catch (InvalidDataException $oException) {
+}
+
 echo "OK\n";

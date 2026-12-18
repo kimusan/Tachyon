@@ -818,6 +818,11 @@ class RRuleIterator implements \Iterator
                     )) {
                         throw new InvalidDataException('Unknown value for FREQ='.strtoupper($value));
                     }
+                    // Tachyon: next() cannot step these, so their events
+                    // never advanced and could loop forever.
+                    if ('secondly' === $value || 'minutely' === $value) {
+                        throw new InvalidDataException('Not supported: FREQ='.strtoupper($value));
+                    }
                     $this->frequency = $value;
                     break;
 
