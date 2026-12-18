@@ -88,4 +88,17 @@ check(occurrences('FREQ=MONTHLY;BYSETPOS=6;BYDAY='.implode(',', array_fill(0, 20
 check(occurrences('FREQ=YEARLY;BYWEEKNO=20;BYDAY=SU')
 	=== ['2026-01-05 10:00 Mon', '2026-05-17 10:00 Sun', '2027-05-23 10:00 Sun'], 'yearly BYWEEKNO with SU');
 
+// BYMONTH limits every frequency but YEARLY (RFC 5545 3.3.10); it was ignored
+// for HOURLY, WEEKLY, MONTHLY, and DAILY without BYDAY or BYHOUR
+check(occurrences('FREQ=DAILY;BYMONTH=3')
+	=== ['2026-01-05 10:00 Mon', '2026-03-01 10:00 Sun', '2026-03-02 10:00 Mon'], 'daily BYMONTH');
+check(occurrences('FREQ=WEEKLY;BYMONTH=3')
+	=== ['2026-01-05 10:00 Mon', '2026-03-02 10:00 Mon', '2026-03-09 10:00 Mon'], 'weekly BYMONTH');
+check(occurrences('FREQ=MONTHLY;BYMONTH=3')
+	=== ['2026-01-05 10:00 Mon', '2026-03-05 10:00 Thu', '2027-03-05 10:00 Fri'], 'monthly BYMONTH');
+check(occurrences('FREQ=HOURLY;INTERVAL=12;BYMONTH=3')
+	=== ['2026-01-05 10:00 Mon', '2026-03-01 10:00 Sun', '2026-03-01 22:00 Sun'], 'hourly BYMONTH');
+// A month the rule never reaches ends the series instead of walking to 9999
+check(occurrences('FREQ=MONTHLY;INTERVAL=12;BYMONTH=3') === ['2026-01-05 10:00 Mon'], 'unreachable BYMONTH');
+
 echo "OK\n";
