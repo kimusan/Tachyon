@@ -42,6 +42,7 @@
 - **An additional account's own SMTP password was sent encrypted.** It was never decrypted when the account was loaded, so SMTP got the ciphertext, and it was not cleared when the HMAC did not match. By @Alphix (#257)
 - **OpenPGP.js: any listed signature counted as valid.** OpenPGP.js lists a signature whether or not it checks out, so a tampered message, or one signed with another key, showed as signed by the sender. This also applied when decrypting. By @Alphix (#261)
 - **Nextcloud and ownCloud: the saved login was not escaped** in the personal settings form, so a `"` in the email or password ended the attribute and the rest became markup. By @Alphix (#261)
+- **Autocrypt: any key from any sender.** Replying to a message imported the key in its Autocrypt header without asking, into the browser and the GnuPG keyring: a key for someone else's address, one with user IDs for other people, even a private key. A planted key then showed mail forged in another name as correctly signed, and its address went unescaped into the passphrase prompt. Only a public key for the sender's own address is imported now, only when the sender's domain signed the message with DKIM, and the prompt shows the address as text. With only GnuPG turned on, Autocrypt keys are no longer imported. By @Alphix (#272)
 
 ### Added
 - **Give unread messages a light background** (Settings, General). Most themes show unread messages only in bold; this tints them slightly, in light and dark themes alike. Off by default, and admins can turn it on for everyone with `mail_list_highlight_unread`. A theme can set `--unread-highlight` to use its own colour
@@ -78,6 +79,8 @@
 - With pcntl loaded, every gpg or openssl process that ended normally was logged as critical. By @Alphix (#261)
 - An unreadable login cookie threw on every request until the next login; it is cleared now. By @Alphix (#261)
 - GnuPG: without `HOME`, the `~/.gnupg` fallback became a relative path. By @Alphix (#261)
+- Calendar: some repeat rules froze the calendar view, looping forever or walking to the year 9999 on every view, and the server worker with it: an hour of 24, zero-padded hours or months, yearly rules by year day or week number with a weekday, and long weekday lists. Rules by the second or minute, which no calendar app makes, are refused, and the event is left out with a warning in the log. A rule that never matches now gives up 100 years ahead. By @Alphix (#271)
+- Calendar: BYMONTH was ignored in daily, weekly and monthly repeat rules, so `FREQ=MONTHLY;BYMONTH=3` showed every month. Such events now show only in the months they name, so existing ones show fewer dates. By @Alphix (#271)
 
 ### Changed
 - Settings, Folders: "Hide unsubscribed folders" is now "Manage folder subscription and visibility", with a hint that it shows the eye icon next to each folder and leaves the folders you hide out of the folder list (#266)
