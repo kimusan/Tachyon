@@ -159,6 +159,27 @@ export const signaturesVerified = async signatures => {
 	return 0 < results.length && results.every(entry => 'fulfilled' === entry.status && true === entry.value);
 };
 
+/**
+ * The key from an Autocrypt header that may be imported, armored, or nothing.
+ * The import happens without asking, so it takes only a public key, only
+ * from the sender the header names, and only when every user ID carries that
+ * address. Otherwise any sender could plant a key for someone else's address,
+ * or a private key.
+ */
+export const autocryptPublicKey = async (armoredKey, addr, senders) => {
+	const ascii = email => IDN.toASCII(email || '').toLowerCase();
+	addr = ascii(addr);
+	if (addr && loaded() && senders.some(email => ascii(email) == addr)) try {
+		const key = await openpgp.readKey({armoredKey});
+		if (!key.isPrivate() && key.users.length
+		 && key.users.every(user => ascii(user.userID?.email) == addr)) {
+			return key.armor();
+		}
+	} catch (e) {
+		console.error(e);
+	}
+};
+
 export const OpenPGPUserStore = new class {
 	constructor() {
 		this.publicKeys = ko.observableArray();
