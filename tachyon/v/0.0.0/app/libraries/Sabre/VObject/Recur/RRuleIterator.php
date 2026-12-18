@@ -24,11 +24,11 @@ use Sabre\VObject\Property;
 class RRuleIterator implements \Iterator
 {
     /**
-     * Constant denoting the upper limit on how long into the future
-     * we want to iterate. The value is a unix timestamp and currently
-     * corresponds to the datetime 9999-12-31 11:59:59 UTC.
+     * Tachyon: how many years from now we iterate at most. Upstream went on
+     * to 9999-12-31, so a rule that never matches walked nearly 8000 years
+     * on every calendar view; no one looks a century ahead.
      */
-    public const dateUpperLimit = 253402300799;
+    public const yearsAhead = 100;
 
     /**
      * Creates the Iterator.
@@ -160,17 +160,28 @@ class RRuleIterator implements \Iterator
     }
 
     /**
-     * Returns true once the current date is past dateUpperLimit.
+     * The end of the year yearsAhead years from now, built once: the daily
+     * loop asks for it on every hour it steps through.
+     */
+    private static function upperLimit(): \DateTimeImmutable
+    {
+        static $upperLimit = null;
+
+        return $upperLimit ??= new \DateTimeImmutable(
+            ((int) gmdate('Y') + self::yearsAhead).'-12-31 23:59:59',
+            new \DateTimeZone('UTC')
+        );
+    }
+
+    /**
+     * Returns true once the current date is past upperLimit().
      *
      * This compares dates rather than timestamps: getTimestamp() throws for
      * dates after 2038 on 32-bit PHP.
      */
     private function pastUpperLimit(): bool
     {
-        // Built once: the daily loop asks for every hour it steps through.
-        static $upperLimit = new \DateTimeImmutable('@'.self::dateUpperLimit);
-
-        return $this->currentDate > $upperLimit;
+        return $this->currentDate > self::upperLimit();
     }
 
     /* End of Iterator implementation }}} */
@@ -573,8 +584,7 @@ class RRuleIterator implements \Iterator
                 return;
             }
 
-            // To prevent running this forever (better: until we hit the max date of DateTimeImmutable) we simply
-            // stop at 9999-12-31. Looks like the year 10000 problem is not solved in php ....
+            // To prevent running this forever we stop at upperLimit().
             if ($this->pastUpperLimit()) {
                 $this->currentDate = null;
 
@@ -712,8 +722,8 @@ class RRuleIterator implements \Iterator
 
                     // A weekday that never falls on these year days, for
                     // example with INTERVAL=28, would make this loop run
-                    // forever, so stop at 9999-12-31 like the other loops.
-                    if ($currentYear > 9999) {
+                    // forever, so stop at upperLimit() like the other loops.
+                    if ($currentYear > (int) self::upperLimit()->format('Y')) {
                         $this->currentDate = null;
 
                         return;
@@ -773,8 +783,7 @@ class RRuleIterator implements \Iterator
                     $currentDayOfMonth
                 );
 
-                // To prevent running this forever (better: until we hit the max date of DateTimeImmutable) we simply
-                // stop at 9999-12-31. Looks like the year 10000 problem is not solved in php ....
+                // To prevent running this forever we stop at upperLimit().
                 if ($this->pastUpperLimit()) {
                     $this->currentDate = null;
 
