@@ -69,10 +69,11 @@ Reports will be analyzed and fixed as fast as possible. Disclosure is planned to
 The data folder holds the configuration (the admin password hash and two
 factor secret, database passwords), logs and every user's stored data. The
 web server must never serve it. Docker, the Debian package and the Nextcloud
-app keep it outside the document root. The zip and tar releases keep it in
-`data/` next to `index.php`, where only Apache's `.htaccess` files refuse
-requests for it; nginx, Caddy and lighttpd ignore those files, and so does
-Apache with `AllowOverride None`.
+app keep it outside the document root. The zip and tar releases keep it next
+to `index.php`, where only Apache's `.htaccess` files refuse requests for
+it; nginx, Caddy and lighttpd ignore those files, and so does Apache with
+`AllowOverride None`. A new install names it `data-<random>/`, so its files
+are not at a known URL; installs from before keep `data/`.
 
 Best, move it out of the document root: rename `_include.php` to
 `include.php` and set `APP_DATA_FOLDER_PATH` there, then move the folder's
@@ -82,23 +83,24 @@ Otherwise have the web server refuse it, and tell Tachyon it does by setting
 `TACHYON_DATA_DENIED`. While the data folder is in the document root and
 that variable is missing, the admin panel warns that it may be served. The
 shipped `.htaccess` sets it, so Apache needs nothing more when it reads
-`.htaccess` files. For an install at `/`:
+`.htaccess` files. For an install at `/` (the rules cover `data/` and
+`data-<random>/`):
 
 ```nginx
-location ^~ /data/ { deny all; }
+location ^~ /data { deny all; }
 # in the location that passes requests to PHP
 fastcgi_param TACHYON_DATA_DENIED 1;
 ```
 
 ```caddy
-respond /data/* 403
+respond /data* 403
 php_fastcgi unix//run/php/php-fpm.sock {
 	env TACHYON_DATA_DENIED 1
 }
 ```
 
 ```lighttpd
-$HTTP["url"] =~ "^/data/" { url.access-deny = ("") }
+$HTTP["url"] =~ "^/data" { url.access-deny = ("") }
 setenv.add-environment = ("TACHYON_DATA_DENIED" => "1")
 ```
 
@@ -107,7 +109,7 @@ Require all denied </Directory>` and `SetEnv TACHYON_DATA_DENIED 1`.
 
 Where the data folder is in the document root, the generated admin password
 is written to `admin_password-<random>.txt` rather than `admin_password.txt`;
-`ls admin_password*` in `data/_data_/_default_/` finds it.
+`ls data*/_data_/_default_/admin_password*` finds it.
 
 ### Password guessing
 
