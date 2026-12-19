@@ -1,10 +1,13 @@
 <?php
 
 // Run with: php test/imap-sequence-and-flags.php   (needs mbstring and intl, e.g. in the web container)
-// SequenceSet checked arrays only, so FolderInformation's flagsUids sent as a
-// string ("1 (FLAGS)\r\nX1 EXPUNGE") reached FETCH unchanged, and the user
-// could run commands Tachyon itself refuses (the demo account's delete, an
-// APPEND with labs.allow_message_append off).
+// Two more ways to put extra IMAP commands onto the line:
+// - SequenceSet checked arrays only, so FolderInformation's flagsUids sent as a
+//   string ("1 (FLAGS)\r\nX1 EXPUNGE") reached FETCH unchanged, and the user
+//   could run commands Tachyon itself refuses (the demo account's delete, an
+//   APPEND with labs.allow_message_append off).
+// - APPEND took its flags without the atom check STORE has, and the account
+//   import copies them from the other account's server.
 spl_autoload_register(static function (string $class): void {
 	$base = dirname(__DIR__).'/tachyon/v/0.0.0/app/libraries/';
 	$file = str_starts_with($class, 'Tachyon\\Util\\')
@@ -55,5 +58,20 @@ $imap = new OfflineImap;
 $imap->Settings = (new ReflectionClass(\MailSo\Imap\Settings::class))->newInstanceWithoutConstructor();
 check(refused(function () use ($imap, $evil) { foreach ($imap->FetchIterate(['FLAGS'], $evil, true) as $x) {} }),
 	'FETCH took a range with a line break');
+
+// APPEND and REPLACE refuse what is not a flag, before anything is sent
+$stream = fopen('php://memory', 'r+');
+fwrite($stream, 'x');
+rewind($stream);
+foreach (["a\r\nX1 DELETE INBOX", 'two words'] as $flag) {
+	check(refused(fn() => $imap->MessageAppendStream('INBOX', $stream, 1, ['\\Seen', $flag])),
+		'APPEND took ' . json_encode($flag));
+	$imap->capabilities = ['REPLACE'];
+	check(refused(fn() => $imap->MessageReplaceStream('INBOX', 7, $stream, 1, ['\\Seen', $flag])),
+		'REPLACE took ' . json_encode($flag));
+	$imap->capabilities = [];
+}
+check(!refused(fn() => $imap->MessageAppendStream('INBOX', $stream, 1, ['\\Seen', '$Label1'])),
+	'APPEND refused ordinary flags');
 
 echo "ok\n";

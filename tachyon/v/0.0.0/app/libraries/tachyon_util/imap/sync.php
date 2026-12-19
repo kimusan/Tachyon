@@ -154,7 +154,13 @@ class Sync
 							$id = $oResponse->ResponseList[1];
 							foreach ($oResponse->ResponseList[3] as $i => $mItem) {
 								if ('FLAGS' === $mItem) {
-									$aSourceFlags[$id] = $oResponse->ResponseList[3][$i+1];
+									// Only what can be a flag: they go onto the target's
+									// APPEND line, and a hostile source server could send
+									// a literal with a line break as a "flag"
+									$aSourceFlags[$id] = \array_values(\array_filter(
+										(array) $oResponse->ResponseList[3][$i+1],
+										fn($sFlag) => \is_string($sFlag) && !\preg_match('/[\x00-\x20\x7f(){%*"\]]/', $sFlag)
+									));
 								} else if ('MESSAGE-ID' === $mItem && \in_array($oResponse->ResponseList[3][$i+1], $aTargetMessageIDs)) {
 									$aSourceSkipIDs[] = $id;
 								}
