@@ -61,6 +61,14 @@ class Scram extends \Tachyon\Util\SASL
 		if (empty($values['i'])) {
 			throw new \Exception('Server iterator not found');
 		}
+		// The server chooses the count, and PBKDF2 runs that many rounds before
+		// anything is checked: a hostile server could ask for PHP_INT_MAX and
+		// keep the worker busy until the time limit. A million is far above
+		// what servers use (Dovecot 4096, OWASP's advice 600000) and takes about
+		// a second and a half with SHA-512.
+		if (!\ctype_digit($values['i']) || 1000000 < (int) $values['i']) {
+			throw new \Exception('Server iteration count out of range');
+		}
 
 		if (\substr($values['r'], 0, \strlen($this->nonce)) !== $this->nonce) {
 			throw new \Exception('Server invalid nonce');
