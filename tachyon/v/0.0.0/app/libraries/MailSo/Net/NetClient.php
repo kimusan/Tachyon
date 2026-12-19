@@ -149,6 +149,28 @@ abstract class NetClient
 		}
 	}
 
+	/**
+	 * With the security type "detect", TLS is used only when the server's
+	 * greeting offers STARTTLS, and that greeting is not protected: someone
+	 * on the way can remove the offer, and the login then went out in clear.
+	 * Now it does not, unless the server is on this machine.
+	 */
+	protected function refuseLoginInClear() : void
+	{
+		$sHost = \strtolower(\preg_replace('#^[a-z0-9._]{2,8}://#i', '', $this->Settings->host));
+		if (Enumerations\ConnectionSecurityType::AUTO_DETECT === $this->Settings->type
+		 && !$this->Encrypted()
+		 && !\in_array(\trim($sHost, '[]'), ['localhost', '::1'])
+		 && !\preg_match('/^127\.\d+\.\d+\.\d+$/D', $sHost)
+		 && !\str_starts_with($sHost, '/')
+		 && !\str_starts_with(\strtolower($this->Settings->host), 'unix://')) {
+			$this->writeLogException(
+				new Exceptions\SocketUnsuppoterdSecureConnectionException(
+					'The server offers no STARTTLS, so the login would go out in clear'),
+				\LOG_ERR);
+		}
+	}
+
 	public function Encrypted() : bool
 	{
 		return $this->rConnect && !empty(\stream_get_meta_data($this->rConnect)['crypto']);

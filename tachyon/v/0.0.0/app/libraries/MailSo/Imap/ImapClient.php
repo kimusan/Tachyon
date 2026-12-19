@@ -110,6 +110,7 @@ class ImapClient extends \MailSo\Net\NetClient
 		if ($this->bIsLoggined) {
 			return $this;
 		}
+		$this->refuseLoginInClear();
 
 		$sLogin = $oSettings->username;
 		$sPassword = $oSettings->passphrase;
