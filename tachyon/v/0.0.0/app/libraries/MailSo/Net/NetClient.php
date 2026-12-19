@@ -178,6 +178,15 @@ abstract class NetClient
 
 	public function EnableCrypto() : void
 	{
+		// A server sends nothing after its reply to STARTTLS. Anything already
+		// read past that reply came before TLS, from whoever is on the way,
+		// and PHP would hand it out as the first data after TLS is on.
+		if ($this->rConnect && \stream_get_meta_data($this->rConnect)['unread_bytes']) {
+			$this->writeLogException(
+				new \MailSo\RuntimeException('Data after the reply to STARTTLS, before TLS began'),
+				\LOG_ERR);
+		}
+
 		$bSuccess = false;
 		if ($this->rConnect && \MailSo\Base\Utils::FunctionCallable('stream_socket_enable_crypto')) {
 			$crypto_method = STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT;
