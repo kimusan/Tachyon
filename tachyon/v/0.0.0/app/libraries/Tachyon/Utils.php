@@ -300,6 +300,19 @@ class Utils
 	}
 
 	/**
+	 * mail()'s -f option for the envelope sender, or '' when the address is
+	 * not plain. It goes onto sendmail's command line, and PHP only runs
+	 * escapeshellcmd() over that, which leaves paired quotes alone, so an
+	 * address with quotes and spaces added options of its own.
+	 */
+	public static function SendmailFromParam(string $sFrom) : string
+	{
+		$sPlain = '[^\\s"\'`\\\\;|&<>()$@]';
+		return \preg_match("/^(?!-){$sPlain}+@{$sPlain}+$/D", $sFrom)
+			? '-f' . \escapeshellarg($sFrom) : '';
+	}
+
+	/**
 	 * $atomic writes beside the file and renames it into place, so a reader never
 	 * sees it half written: file_put_contents() empties the file first. A rename
 	 * cannot replace a file mounted on its own, which is how Docker setups often

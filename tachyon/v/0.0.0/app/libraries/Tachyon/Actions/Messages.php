@@ -870,9 +870,14 @@ trait Messages
 					$sMailTo, $sMailSubject, $sMailBody, $sMailHeaders
 				), \LOG_DEBUG);
 
-				$bR = $this->Config()->Get('labs', 'mail_func_additional_parameters', false) ?
-					\mail($sMailTo, $sMailSubject, $sMailBody, $sMailHeaders, '-f'.$sFrom) :
-					\mail($sMailTo, $sMailSubject, $sMailBody, $sMailHeaders);
+				$sParams = '';
+				if ($this->Config()->Get('labs', 'mail_func_additional_parameters', false)) {
+					$sParams = \Tachyon\Utils::SendmailFromParam($sFrom);
+					\strlen($sParams) || $this->Logger()->Write('Envelope sender left out of mail(): ' . $sFrom, \LOG_WARNING);
+				}
+				$bR = \strlen($sParams)
+					? \mail($sMailTo, $sMailSubject, $sMailBody, $sMailHeaders, $sParams)
+					: \mail($sMailTo, $sMailSubject, $sMailBody, $sMailHeaders);
 				if (!$bR) {
 					throw new ClientException(Notifications::CantSendMessage);
 				}
