@@ -37,6 +37,8 @@ trait Messages
 		if (!\strlen(\trim($sIndexRange))) {
 			$this->writeLogException(new \ValueError('$sIndexRange is empty'), \LOG_ERR);
 		}
+		// Goes onto the command line as it is
+		\MailSo\Base\Utils::RefuseLineBreaks($sIndexRange);
 
 		$aReturn = array();
 		$this->aFetchCallbacks = array();
