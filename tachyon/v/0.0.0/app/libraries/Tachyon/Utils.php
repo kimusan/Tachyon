@@ -232,6 +232,62 @@ class Utils
 	}
 
 	/**
+	 * Whether the data folder lies inside the web server's document root, where
+	 * a request for its files reaches it unless the server refuses it.
+	 */
+	public static function DataFolderInDocumentRoot() : bool
+	{
+		$sRoot = empty($_SERVER['DOCUMENT_ROOT']) ? false : \realpath($_SERVER['DOCUMENT_ROOT']);
+		$sData = \realpath(APP_DATA_FOLDER_PATH);
+		return $sRoot && $sData
+			&& \str_starts_with($sData . DIRECTORY_SEPARATOR, \rtrim($sRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR);
+	}
+
+	/**
+	 * Whether the data folder is in the document root without the web server
+	 * saying it refuses requests for it. Apache says so through the shipped
+	 * .htaccess, which sets TACHYON_DATA_DENIED when it is read, so the one in
+	 * the data folder is read too. Other servers ignore .htaccess and set the
+	 * variable next to their own deny rule (SECURITY.md, Deployment). After a
+	 * rewrite Apache passes it on as REDIRECT_TACHYON_DATA_DENIED.
+	 */
+	public static function DataFolderExposed() : bool
+	{
+		return static::DataFolderInDocumentRoot()
+			&& empty($_SERVER['TACHYON_DATA_DENIED'])
+			&& empty($_SERVER['REDIRECT_TACHYON_DATA_DENIED']);
+	}
+
+	/**
+	 * Where a generated admin password goes. Where the data folder may be
+	 * served (see DataFolderInDocumentRoot()), a fixed name is a URL anyone can
+	 * fetch, and anyone can make the password appear by opening the admin
+	 * panel. There the name carries 128 random bits; the admin finds the file
+	 * with ls admin_password*. Docker, the packages and the Nextcloud app keep
+	 * the data folder outside the document root and keep admin_password.txt.
+	 */
+	public static function AdminPasswordFile() : string
+	{
+		return APP_PRIVATE_DATA . (static::DataFolderInDocumentRoot()
+			? 'admin_password-' . \bin2hex(\random_bytes(16)) . '.txt'
+			: 'admin_password.txt');
+	}
+
+	/**
+	 * The generated admin password files there are, under either name
+	 */
+	public static function AdminPasswordFiles() : array
+	{
+		$aFiles = [];
+		foreach (\scandir(APP_PRIVATE_DATA) ?: [] as $sName) {
+			if (\preg_match('/^admin_password(-[0-9a-f]{32})?\.txt$/D', $sName)) {
+				$aFiles[] = APP_PRIVATE_DATA . $sName;
+			}
+		}
+		return $aFiles;
+	}
+
+	/**
 	 * $atomic writes beside the file and renames it into place, so a reader never
 	 * sees it half written: file_put_contents() empties the file first. A rename
 	 * cannot replace a file mounted on its own, which is how Docker setups often

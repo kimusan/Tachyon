@@ -33,16 +33,13 @@ export class AdminSettingsGeneral extends AbstractViewSettings {
 			capaAdditionalAccounts: SettingsCapa('AdditionalAccounts'),
 			capaIdentities: SettingsCapa('Identities'),
 			capaAttachmentThumbnails: SettingsCapa('AttachmentThumbnails'),
-			dataFolderAccess: false
+			// Decided by the server: fetching ./data/VERSION from here to see
+			// whether it is served made Apache log "client denied" for every
+			// admin, which fail2ban's apache-auth jail bans (RainLoop #1924)
+			dataFolderAccess: !!SettingsGet('dataFolderExposed')
 		});
 
 		this.weakPassword = rl.app.weakPassword;
-
-		/** https://github.com/RainLoop/rainloop-webmail/issues/1924
-		if (this.weakPassword) {
-			fetch('./data/VERSION?' + Math.random()).then(response => this.dataFolderAccess(response.ok));
-		}
-		*/
 
 		this.attachmentLimit = ko
 			.observable(SettingsGet('attachmentLimit') / (1024 * 1024))

@@ -1,3 +1,10 @@
+# Tells Tachyon that Apache reads these files, and so the one in data/ that
+# keeps the data folder private. Without it the admin panel warns that the data
+# folder may be served (SECURITY.md, Deployment).
+<IfModule mod_env.c>
+	SetEnv TACHYON_DATA_DENIED 1
+</IfModule>
+
 <FilesMatch "index\.php">
 	AcceptPathInfo On
 </FilesMatch>
