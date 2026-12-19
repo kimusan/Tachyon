@@ -814,6 +814,7 @@ class ActionsAdmin extends Actions
 			$aResult['loginFooter'] = $oConfig->Get('webmail', 'login_footer', '');
 
 			$aResult['weakPassword'] = \is_file(APP_PRIVATE_DATA.'admin_password.txt');
+			$aResult['dataFolderExposed'] = Utils::DataFolderExposed();
 
 			$aResult['Admin']['language'] = $oActions->ValidateLanguage($oConfig->Get('admin_panel', 'language', 'en'), '', true);
 			$aResult['Admin']['languages'] = \Tachyon\Util\L10n::getLanguages(true);

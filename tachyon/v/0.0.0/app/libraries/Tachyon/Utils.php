@@ -232,6 +232,33 @@ class Utils
 	}
 
 	/**
+	 * Whether the data folder lies inside the web server's document root, where
+	 * a request for its files reaches it unless the server refuses it.
+	 */
+	public static function DataFolderInDocumentRoot() : bool
+	{
+		$sRoot = empty($_SERVER['DOCUMENT_ROOT']) ? false : \realpath($_SERVER['DOCUMENT_ROOT']);
+		$sData = \realpath(APP_DATA_FOLDER_PATH);
+		return $sRoot && $sData
+			&& \str_starts_with($sData . DIRECTORY_SEPARATOR, \rtrim($sRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR);
+	}
+
+	/**
+	 * Whether the data folder is in the document root without the web server
+	 * saying it refuses requests for it. Apache says so through the shipped
+	 * .htaccess, which sets TACHYON_DATA_DENIED when it is read, so the one in
+	 * the data folder is read too. Other servers ignore .htaccess and set the
+	 * variable next to their own deny rule (SECURITY.md, Deployment). After a
+	 * rewrite Apache passes it on as REDIRECT_TACHYON_DATA_DENIED.
+	 */
+	public static function DataFolderExposed() : bool
+	{
+		return static::DataFolderInDocumentRoot()
+			&& empty($_SERVER['TACHYON_DATA_DENIED'])
+			&& empty($_SERVER['REDIRECT_TACHYON_DATA_DENIED']);
+	}
+
+	/**
 	 * $atomic writes beside the file and renames it into place, so a reader never
 	 * sees it half written: file_put_contents() empties the file first. A rename
 	 * cannot replace a file mounted on its own, which is how Docker setups often
