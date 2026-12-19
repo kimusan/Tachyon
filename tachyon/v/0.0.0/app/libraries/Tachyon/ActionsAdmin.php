@@ -410,8 +410,6 @@ class ActionsAdmin extends Actions
 
 		$oNewPassword = new \Tachyon\Util\SensitiveString($this->GetActionParam('newPassword', ''));
 
-		$passfile = APP_PRIVATE_DATA.'admin_password.txt';
-
 		if ($oConfig->ValidatePassword($oPassword)) {
 			$sLogin = \trim($this->GetActionParam('Login', ''));
 			if (\strlen($sLogin)) {
@@ -442,8 +440,10 @@ class ActionsAdmin extends Actions
 
 			if (\strlen($oNewPassword)) {
 				$oConfig->SetPassword($oNewPassword);
-				if (\is_file($passfile) && \trim(\file_get_contents($passfile)) !== (string) $oNewPassword) {
-					\unlink($passfile);
+				foreach (Utils::AdminPasswordFiles() as $passfile) {
+					if (\trim(\file_get_contents($passfile)) !== (string) $oNewPassword) {
+						\unlink($passfile);
+					}
 				}
 			}
 
@@ -458,7 +458,7 @@ class ActionsAdmin extends Actions
 		}
 
 		return $this->DefaultResponse($bResult
-			? array('Weak' => \is_file($passfile))
+			? array('Weak' => !!Utils::AdminPasswordFiles())
 			: false);
 	}
 
@@ -813,7 +813,7 @@ class ActionsAdmin extends Actions
 			$aResult['faviconMode'] = $oConfig->Get('webmail', 'favicon_mode', 'default');
 			$aResult['loginFooter'] = $oConfig->Get('webmail', 'login_footer', '');
 
-			$aResult['weakPassword'] = \is_file(APP_PRIVATE_DATA.'admin_password.txt');
+			$aResult['weakPassword'] = !!Utils::AdminPasswordFiles();
 			$aResult['dataFolderExposed'] = Utils::DataFolderExposed();
 
 			$aResult['Admin']['language'] = $oActions->ValidateLanguage($oConfig->Get('admin_panel', 'language', 'en'), '', true);
@@ -827,7 +827,6 @@ class ActionsAdmin extends Actions
 			}
 			$aResult['gnupg'] = $gnupgVersion;
 		} else {
-			$passfile = APP_PRIVATE_DATA.'admin_password.txt';
 			$sPassword = $oConfig->Get('security', 'admin_password', '');
 			if (!$sPassword) {
 				$sPassword = \substr(\base64_encode(\random_bytes(16)), 0, 12);
@@ -837,8 +836,7 @@ class ActionsAdmin extends Actions
 				// a password that had never been stored, and the only symptom was
 				// an admin login that quietly refused it (#133).
 				if ($oConfig->Save()) {
-					Utils::saveFile($passfile, $sPassword . "\n");
-//					\chmod($passfile, 0600);
+					Utils::saveFile(Utils::AdminPasswordFile(), $sPassword . "\n");
 				} else {
 					\Tachyon\Util\Log::error('ADMIN',
 						'Generated an admin password but could not save it: is configs/application.ini writable?');

@@ -259,6 +259,35 @@ class Utils
 	}
 
 	/**
+	 * Where a generated admin password goes. Where the data folder may be
+	 * served (see DataFolderInDocumentRoot()), a fixed name is a URL anyone can
+	 * fetch, and anyone can make the password appear by opening the admin
+	 * panel. There the name carries 128 random bits; the admin finds the file
+	 * with ls admin_password*. Docker, the packages and the Nextcloud app keep
+	 * the data folder outside the document root and keep admin_password.txt.
+	 */
+	public static function AdminPasswordFile() : string
+	{
+		return APP_PRIVATE_DATA . (static::DataFolderInDocumentRoot()
+			? 'admin_password-' . \bin2hex(\random_bytes(16)) . '.txt'
+			: 'admin_password.txt');
+	}
+
+	/**
+	 * The generated admin password files there are, under either name
+	 */
+	public static function AdminPasswordFiles() : array
+	{
+		$aFiles = [];
+		foreach (\scandir(APP_PRIVATE_DATA) ?: [] as $sName) {
+			if (\preg_match('/^admin_password(-[0-9a-f]{32})?\.txt$/D', $sName)) {
+				$aFiles[] = APP_PRIVATE_DATA . $sName;
+			}
+		}
+		return $aFiles;
+	}
+
+	/**
 	 * $atomic writes beside the file and renames it into place, so a reader never
 	 * sees it half written: file_put_contents() empties the file first. A rename
 	 * cannot replace a file mounted on its own, which is how Docker setups often
