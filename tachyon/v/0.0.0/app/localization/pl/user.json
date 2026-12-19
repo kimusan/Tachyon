@@ -196,7 +196,8 @@
 		"TAGS": "Tagi",
 		"NEW_TAG": "Nowy tag",
 		"ENABLE_TRACKING_LINKS": "Włącz linki śledzące",
-		"TRACKING_ENABLED": "Linki są teraz śledzone!"
+		"TRACKING_ENABLED": "Linki są teraz śledzone!",
+		"TRACKING_PIXELS_BLOCKED": "Zablokowane piksele śledzące:"
 	},
 	"MESSAGE_TAGS": {
 		"$important": "Ważne",
@@ -450,7 +451,16 @@
 		"TITLE_EDIT": "Edytuj skrypt",
 		"BUTTON_ADD_FILTER": "Dodaj filtr",
 		"CAPABILITY_LABEL": "Możliwości",
-		"CHANGES_NEED_TO_BE_SAVED_DESC": "Zmiany te muszą zostać zapisane na serwerze."
+		"CHANGES_NEED_TO_BE_SAVED_DESC": "Zmiany te muszą zostać zapisane na serwerze.",
+		"BUTTON_SHOW_SCRIPT": "Pokaż skrypt Sieve",
+		"BUTTON_CONVERT_TO_ADVANCED": "Przekształć w zaawansowany skrypt",
+		"BUTTON_CONVERT_TO_SIMPLE": "Przekształć w prosty skrypt",
+		"CONVERT_NO_FILTERS": "Ten skrypt nie zawiera żadnych reguł, które mógłby wyświetlić prosty edytor.",
+		"CONVERT_TO_SIMPLE_DESC": "Przekształcić na prosty skrypt z %COUNT% filtrami?",
+		"CONVERT_LOSES": "Wszystkie pozostałe elementy w tym skrypcie zostaną utracone: reguły wpisane ręcznie i zmiany wprowadzone bezpośrednio w kodzie Sieve danego filtra.",
+		"CONVERT_LOST_RULES": "Te reguły nie mogą zostać wyświetlone w prostym edytorze i zostaną pominięte: %RULES%",
+		"CONVERT_RULE": "Zasada %N%",
+		"CONVERT_REPLACES": "Filtry w obecnym prostym skrypcie zostaną zastąpione."
 	},
 	"POPUPS_SYSTEM_FOLDERS": {
 		"TITLE_SYSTEM_FOLDERS": "Wybierz foldery systemowe",
@@ -596,7 +606,8 @@
 		"REPLY_FROM_ALIAS_HELP": "Dotyczy wyłącznie adresów w Twoich własnych domenach, nigdy list mailingowych, i tylko wtedy, gdy Twój serwer pocztowy odnotował dostarczenie wiadomości pod dany adres.",
 		"LIST_SHOW_EMAIL": "Wyświetl adres nadawcy obok nazwy",
 		"LIST_SHOW_AUTH": "Pokaż wyniki SPF, DKIM i DMARC",
-		"LIST_SHOW_SPAM": "Pokaż wynik spamu"
+		"LIST_SHOW_SPAM": "Pokaż wynik spamu",
+		"LIST_HIGHLIGHT_UNREAD": "Nadaj nieprzeczytanym wiadomościom jasne tło"
 	},
 	"SETTINGS_CONTACTS": {
 		"LABEL_CONTACTS_AUTOSAVE": "Automatycznie dodawaj odbiorców do książki adresowej",
@@ -642,7 +653,9 @@
 		"TYPE_JOURNAL": "Dziennik",
 		"TYPE_NOTES": "Notatki",
 		"TYPE_TASKS": "Zadania",
-		"TOTAL_MESSAGES": "Wiadomości we wszystkich folderach:"
+		"TOTAL_MESSAGES": "Wiadomości we wszystkich folderach:",
+		"MANAGE_SUBSCRIPTIONS": "Zarządzaj subskrypcją i widocznością folderów",
+		"MANAGE_SUBSCRIPTIONS_HINT": "Wyświetla ikonę oka obok każdego folderu. Foldery ukryte za jej pomocą są pomijane na liście folderów."
 	},
 	"SETTINGS_ACCOUNTS": {
 		"LEGEND_ACCOUNTS": "Konta",
