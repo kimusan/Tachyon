@@ -33,16 +33,21 @@ foreach ([[], ['TACHYON_DATA_DENIED' => '1']] as $extra) {
 	unset($_SERVER['TACHYON_DATA_DENIED']);
 }
 
-// Outside the document root, or none (CLI, Docker's entrypoint request goes
-// to a document root without the data folder): the documented name
+// Outside the document root and away from index.php, or no document root
+// (CLI, Docker's entrypoint request goes to a document root without the data
+// folder): the documented name
 $elsewhere = sys_get_temp_dir() . '/docroot-' . uniqid();
 mkdir($elsewhere);
 foreach ([$elsewhere, null] as $root) {
 	unset($_SERVER['DOCUMENT_ROOT']);
 	null === $root || $_SERVER['DOCUMENT_ROOT'] = $root;
-	check(APP_PRIVATE_DATA . 'admin_password.txt' === \Tachyon\Utils::AdminPasswordFile(),
+	check(APP_PRIVATE_DATA . 'admin_password.txt' === \Tachyon\Utils::AdminPasswordFile($elsewhere),
 		'document root ' . var_export($root, true) . ' did not give admin_password.txt');
 }
+// Beside index.php but outside the document root (an alias or a userdir): served
+$_SERVER['DOCUMENT_ROOT'] = $elsewhere;
+check((bool) preg_match('/^admin_password-[0-9a-f]{32}\.txt$/D', basename(\Tachyon\Utils::AdminPasswordFile(dirname($data)))),
+	'data folder beside index.php did not get a random name');
 rmdir($elsewhere);
 
 // Both names are found, nothing else is

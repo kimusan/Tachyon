@@ -232,15 +232,27 @@ class Utils
 	}
 
 	/**
-	 * Whether the data folder lies inside the web server's document root, where
-	 * a request for its files reaches it unless the server refuses it.
+	 * Whether the data folder lies inside the web server's document root, or
+	 * inside the folder with index.php, where a request for its files reaches
+	 * it unless the server refuses it. The folder with index.php is served even
+	 * where it is outside DOCUMENT_ROOT: an Apache or nginx alias such as
+	 * /webmail -> /usr/share/tachyon, or a ~user/public_html userdir.
 	 */
-	public static function DataFolderInDocumentRoot() : bool
+	public static function DataFolderInDocumentRoot(string $sIndexRoot = APP_INDEX_ROOT_PATH) : bool
 	{
-		$sRoot = empty($_SERVER['DOCUMENT_ROOT']) ? false : \realpath($_SERVER['DOCUMENT_ROOT']);
 		$sData = \realpath(APP_DATA_FOLDER_PATH);
-		return $sRoot && $sData
-			&& \str_starts_with($sData . DIRECTORY_SEPARATOR, \rtrim($sRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR);
+		if (!$sData) {
+			return false;
+		}
+		foreach ([$_SERVER['DOCUMENT_ROOT'] ?? '', $sIndexRoot] as $sRoot) {
+			$sRoot = $sRoot ? \realpath($sRoot) : false;
+			if ($sRoot && \str_starts_with($sData . DIRECTORY_SEPARATOR,
+				\rtrim($sRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
+			) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -251,9 +263,9 @@ class Utils
 	 * variable next to their own deny rule (SECURITY.md, Deployment). After a
 	 * rewrite Apache passes it on as REDIRECT_TACHYON_DATA_DENIED.
 	 */
-	public static function DataFolderExposed() : bool
+	public static function DataFolderExposed(string $sIndexRoot = APP_INDEX_ROOT_PATH) : bool
 	{
-		return static::DataFolderInDocumentRoot()
+		return static::DataFolderInDocumentRoot($sIndexRoot)
 			&& empty($_SERVER['TACHYON_DATA_DENIED'])
 			&& empty($_SERVER['REDIRECT_TACHYON_DATA_DENIED']);
 	}
@@ -266,9 +278,9 @@ class Utils
 	 * with ls admin_password*. Docker, the packages and the Nextcloud app keep
 	 * the data folder outside the document root and keep admin_password.txt.
 	 */
-	public static function AdminPasswordFile() : string
+	public static function AdminPasswordFile(string $sIndexRoot = APP_INDEX_ROOT_PATH) : string
 	{
-		return APP_PRIVATE_DATA . (static::DataFolderInDocumentRoot()
+		return APP_PRIVATE_DATA . (static::DataFolderInDocumentRoot($sIndexRoot)
 			? 'admin_password-' . \bin2hex(\random_bytes(16)) . '.txt'
 			: 'admin_password.txt');
 	}
