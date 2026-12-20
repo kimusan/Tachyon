@@ -83,6 +83,7 @@
 - GnuPG: without `HOME`, the `~/.gnupg` fallback became a relative path. By @Alphix (#261)
 - Calendar: some repeat rules froze the calendar view, looping forever or walking to the year 9999 on every view, and the server worker with it: an hour of 24, zero-padded hours or months, yearly rules by year day or week number with a weekday, and long weekday lists. Rules by the second or minute, which no calendar app makes, are refused, and the event is left out with a warning in the log. A rule that never matches now gives up 100 years ahead. By @Alphix (#271)
 - Calendar: BYMONTH was ignored in daily, weekly and monthly repeat rules, so `FREQ=MONTHLY;BYMONTH=3` showed every month. Such events now show only in the months they name, so existing ones show fewer dates. By @Alphix (#271)
+- CardDAV and CalDAV: a DAV server on the same machine as Tachyon was refused with "URI host is not a public IP" although its address was public. The log now says the host is an address of this server itself, and both warnings name `[security] dav_allowed_hosts`, the setting that allows such a host (#275)
 
 ### Changed
 - Settings, Folders: "Hide unsubscribed folders" is now "Manage folder subscription and visibility", with a hint that it shows the eye icon next to each folder and leaves the folders you hide out of the folder list (#266)

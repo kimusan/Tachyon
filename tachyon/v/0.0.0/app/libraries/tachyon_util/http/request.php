@@ -25,7 +25,10 @@ abstract class Request
 		// When true, refuse to fetch URLs whose host resolves to a
 		// private, reserved, loopback or link-local IP. Enable for
 		// request paths where the URL is attacker-influenced.
-		$block_private_ips = false;
+		$block_private_ips = false,
+		// Appended to the warning about a refused host, to name the setting
+		// that allows it where the caller has one
+		$private_ip_hint = '';
 
 	protected
 		// With block_private_ips: the addresses canFetchURI() checked for the
@@ -133,7 +136,9 @@ abstract class Request
 		if ($this->block_private_ips) {
 			$ips = static::PublicAddresses($uri);
 			if (null === $ips) {
-				\trigger_error('URI host is not a public IP for '.$uri, E_USER_WARNING);
+				\trigger_error((self::$bOwnAddress
+					? 'URI host is an address of this server itself for '
+					: 'URI host is not a public IP for ').$uri.$this->private_ip_hint, E_USER_WARNING);
 				return false;
 			}
 			$parts = \parse_url($uri);
@@ -173,6 +178,7 @@ abstract class Request
 	 */
 	public static function PublicAddresses(string $uri) : ?array
 	{
+		self::$bOwnAddress = false;
 		$host = \parse_url($uri, PHP_URL_HOST);
 		if (!\is_string($host) || '' === $host) {
 			return null;
@@ -258,6 +264,10 @@ abstract class Request
 
 	private static ?array $aLocalAddresses = null;
 
+	// Whether PublicAddresses() last refused a host for being one of this
+	// server's own addresses, which is public and so confuses the warning
+	private static bool $bOwnAddress = false;
+
 	/**
 	 * A public address that is not one of this server's own. Without the
 	 * second part a request to the server's public IP reaches services
@@ -287,7 +297,11 @@ abstract class Request
 				}
 			}
 		}
-		return !\in_array($bin, self::$aLocalAddresses, true);
+		if (\in_array($bin, self::$aLocalAddresses, true)) {
+			self::$bOwnAddress = true;
+			return false;
+		}
+		return true;
 	}
 
 	private static function PrefixMatches(string $bin, string $net, int $bits) : bool

@@ -60,6 +60,7 @@ class Client
 		$this->HTTP->max_response_kb = 0;
 		$this->HTTP->timeout = 15; // timeout in seconds.
 		$this->HTTP->max_redirects = 0;
+		$this->HTTP->private_ip_hint = ' (list the host in [security] dav_allowed_hosts to allow it)';
 	}
 
 	/**

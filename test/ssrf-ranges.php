@@ -43,4 +43,25 @@ check(!$public('203.0.113.7'), "the server's own IPv4 address treated as public"
 check(!$public('[2001:db8:1::53]'), "the server's own IPv6 address treated as public");
 check($public('203.0.113.8'), 'a neighbouring address wrongly blocked');
 
+// The warning says why a host was refused, since the server's own address is
+// public and "not a public IP" sent people looking in the wrong place
+defined('APP_VERSION') || define('APP_VERSION', 'test');
+$warning = function (string $host, string $hint = ''): string {
+	$HTTP = Tachyon\Util\HTTP\Request::factory('socket');
+	$HTTP->block_private_ips = true;
+	$HTTP->private_ip_hint = $hint;
+	$message = '';
+	set_error_handler(function (int $no, string $str) use (&$message): bool {
+		$message = $str;
+		return true;
+	});
+	check(!$HTTP->canFetchURI("http://{$host}/x"), "{$host} fetched");
+	restore_error_handler();
+	return $message;
+};
+check($warning('203.0.113.7') === 'URI host is an address of this server itself for http://203.0.113.7/x',
+	'own address warning: ' . $warning('203.0.113.7'));
+check($warning('10.0.0.1', ' (hint)') === 'URI host is not a public IP for http://10.0.0.1/x (hint)',
+	'private address warning: ' . $warning('10.0.0.1', ' (hint)'));
+
 echo "ssrf-ranges: ok\n";
