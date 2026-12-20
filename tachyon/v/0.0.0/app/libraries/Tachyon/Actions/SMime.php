@@ -186,27 +186,16 @@ trait SMime
 
 		$result = $this->SMIME()->verify($sBody, null, !$bDetached);
 
-		// Import the certificates automatically
-		$sBody = $this->GetActionParam('sigPart', '');
-		$sPartId = $this->smimePartIdParam('sigPartId') ?: $sPartId;
-		if (!$sBody && $sPartId && $oImapClient) {
-			$sBody = $oImapClient->Fetch(
-				[FetchType::BODY_PEEK.'['.$sPartId.']'],
-				$iUid,
-				true
-			)[0]->GetFetchValue(FetchType::BODY.'['.$sPartId.']');
-		}
-		if ($sBody) {
-			$sBody = \trim($sBody);
-			$certificates = [];
-			\openssl_pkcs7_read(
-				"-----BEGIN PKCS7-----\n\n{$sBody}\n-----END PKCS7-----",
-				$certificates
-			) || $this->logWrite("openssl_pkcs7_read: " . \openssl_error_string(), \LOG_ERR, 'OpenSSL');
-			foreach ($certificates as $certificate) {
+		// Import the signer's certificate, when a CA vouches for it. Stored
+		// certificates are trusted for signatures and used for encryption, so
+		// certificates a signed mail merely carries are not taken, nor ones
+		// only its sender vouches for: the user imports those by hand.
+		if (!empty($result['success']) && 'ca' === $result['trust']) {
+			foreach ($result['signerCertificates'] as $certificate) {
 				$this->SMIME()->storeCertificate($certificate);
 			}
 		}
+		unset($result['signerCertificates']);
 
 		if (!empty($result['body'])) {
 			// Same reason as the decrypt path above: raw MIME cannot survive the

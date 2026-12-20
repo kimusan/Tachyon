@@ -825,7 +825,6 @@ export class MessageModel extends AbstractModel {
 			params.folder = message.folder;
 			params.uid = message.uid;
 			params.bodyPart = data.bodyPart?.raw;
-			params.sigPart = data.sigPart?.bodyRaw;
 			Remote.post('SMimeVerifyMessage', null, params).then(response => {
 				if (response?.Result) {
 					if (response.Result.body) {
