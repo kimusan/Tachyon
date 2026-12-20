@@ -49,14 +49,25 @@ class OpenSSL
 		return \file_get_contents("{$this->homedir}/{$filename}");
 	}
 
+	/**
+	 * The id and file name of a certificate. It used to be the
+	 * subjectKeyIdentifier, which openssl_x509_parse() returns as raw bytes
+	 * when it does not decode, so a certificate could name a path such as
+	 * ../../other.example/user/.smime/x outside the store.
+	 */
+	private static function certificateId($certificate) : ?string
+	{
+		return \openssl_x509_fingerprint($certificate, 'sha256') ?: null;
+	}
+
 	public function storeCertificate(string $certificate) : bool
 	{
-		$data = \openssl_x509_parse(\openssl_x509_read(static::inline($certificate)));
-		if (!$data) {
+		$x509 = \openssl_x509_read(static::inline($certificate));
+		$key = $x509 ? static::certificateId($x509) : null;
+		if (!$key) {
 			\Tachyon\Util\Log::error('OpenSSL', "parse: " . \openssl_error_string());
 			return false;
 		}
-		$key = \str_replace(':', '', $data['extensions']['subjectKeyIdentifier'] ?? $data['hash']);
 		$filename = "{$this->homedir}/{$key}.crt";
 		if (\file_exists($filename)) {
 			\Tachyon\Util\Log::debug('OpenSSL', "certificate {$key} already imported");
@@ -91,7 +102,8 @@ class OpenSSL
 				// Stored before file:// was refused: would be read from disk
 				$data = \strncasecmp($certificate, 'file://', 7) ? \openssl_x509_parse($certificate) : false;
 				if ($data) {
-					$key = \str_replace(':', '', $data['extensions']['subjectKeyIdentifier'] ?? $data['hash']);
+					// Files named by the old scheme are renamed once
+					$key = static::certificateId($certificate);
 					if ("{$key}.crt" != $filename && \rename("{$this->homedir}/{$filename}", "{$this->homedir}/{$key}.crt")) {
 						$filename = "{$key}.crt";
 					}
