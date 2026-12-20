@@ -31,18 +31,18 @@ class Certificate
 	];
 
 	/**
-	 * A string having the format file://path/to/cert.pem; the named file must contain a PEM encoded certificate
 	 * A string containing the content of a certificate, PEM encoded, may start with -----BEGIN CERTIFICATE-----
+	 * (not file://path, see OpenSSL::inline())
 	 */
 	function __construct($x509cert = null, $privateKey = null)
 	{
 		if ($x509cert) {
-			$x509cert = \openssl_x509_read($x509cert);
+			$x509cert = \openssl_x509_read(OpenSSL::inline($x509cert));
 			if (!$x509cert) {
 				throw new \RuntimeException('OpenSSL x509: ' . \openssl_error_string());
 			}
 			$this->x509 = $x509cert;
-			if ($privateKey && \openssl_x509_check_private_key($this->x509, $privateKey)) {
+			if ($privateKey && \openssl_x509_check_private_key($this->x509, OpenSSL::inline($privateKey))) {
 				$this->pkey = $privateKey;
 			}
 		}
@@ -134,7 +134,7 @@ class Certificate
 
 		$pkey = null; // openssl_pkey_new($options);
 		if ($privateKey) {
-			$pkey = \openssl_pkey_get_private($privateKey, $passphrase);
+			$pkey = \openssl_pkey_get_private(OpenSSL::inline($privateKey), $passphrase);
 			if (!$pkey) {
 				throw new \RuntimeException('OpenSSL pkey: ' . \openssl_error_string());
 			}

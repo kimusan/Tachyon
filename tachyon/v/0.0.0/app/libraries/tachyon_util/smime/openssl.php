@@ -25,6 +25,25 @@ class OpenSSL
 		$this->homedir = $homedir;
 	}
 
+	/**
+	 * Keys and certificates come from the client and from identities.
+	 * openssl_pkey_get_private(), openssl_x509_read() and the pkcs7 functions
+	 * read a string that starts with "file://" from disk instead, so a user
+	 * could load, and export, any PEM key the web server can read. Only inline
+	 * data is taken.
+	 */
+	public static function inline(/*string|\Stringable|OpenSSLCertificate|OpenSSLAsymmetricKey*/ $value)
+	{
+		if ($value instanceof \OpenSSLCertificate || $value instanceof \OpenSSLAsymmetricKey) {
+			return $value;
+		}
+		$value = (string) $value;
+		if (0 === \strncasecmp($value, 'file://', 7)) {
+			throw new \RuntimeException('OpenSSL: keys and certificates are only taken inline, not as file://');
+		}
+		return $value;
+	}
+
 	public function getCertificate(string $filename)/* : string*/
 	{
 		return \file_get_contents("{$this->homedir}/{$filename}");
@@ -32,7 +51,7 @@ class OpenSSL
 
 	public function storeCertificate(string $certificate) : bool
 	{
-		$data = \openssl_x509_parse(\openssl_x509_read($certificate));
+		$data = \openssl_x509_parse(\openssl_x509_read(static::inline($certificate)));
 		if (!$data) {
 			\Tachyon\Util\Log::error('OpenSSL', "parse: " . \openssl_error_string());
 			return false;
@@ -69,7 +88,8 @@ class OpenSSL
 			foreach (\glob("{$this->homedir}/*.crt") as $file) {
 				$filename = \basename($file);
 				$certificate = \file_get_contents($file);
-				$data = \openssl_x509_parse($certificate);
+				// Stored before file:// was refused: would be read from disk
+				$data = \strncasecmp($certificate, 'file://', 7) ? \openssl_x509_parse($certificate) : false;
 				if ($data) {
 					$key = \str_replace(':', '', $data['extensions']['subjectKeyIdentifier'] ?? $data['hash']);
 					if ("{$key}.crt" != $filename && \rename("{$this->homedir}/{$filename}", "{$this->homedir}/{$key}.crt")) {
@@ -122,7 +142,7 @@ class OpenSSL
 
 	public function setCertificate(/*OpenSSLCertificate|string*/$certificate)
 	{
-		$this->certificate = \openssl_x509_read($certificate);
+		$this->certificate = \openssl_x509_read(static::inline($certificate));
 		if (!$this->certificate) {
 			throw new \RuntimeException('OpenSSL x509: ' . \openssl_error_string());
 		}
@@ -135,7 +155,7 @@ class OpenSSL
 		?\Tachyon\Util\SensitiveString $passphrase = null
 	) : void
 	{
-		$this->privateKey = \openssl_pkey_get_private($privateKey, $passphrase);
+		$this->privateKey = \openssl_pkey_get_private(static::inline($privateKey), $passphrase);
 		if (!$this->privateKey) {
 			throw new \RuntimeException('OpenSSL setPrivateKey: ' . \openssl_error_string());
 		}
@@ -203,6 +223,7 @@ class OpenSSL
 			}
 			$input = $tmp;
 		}
+		$certificates = \array_map([static::class, 'inline'], $certificates);
 		$output = new Temporary('smimeout-');
 		$flags = \defined('PKCS7_NOOLDMIMETYPE') ? \PKCS7_NOOLDMIMETYPE : 0;
 		if (!\openssl_pkcs7_encrypt(
