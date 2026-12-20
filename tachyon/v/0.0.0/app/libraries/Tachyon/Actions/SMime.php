@@ -42,6 +42,10 @@ trait SMime
 			}
 
 			$this->SMIME = new OpenSSL($homedir);
+			$this->SMIME->setCaInfo([
+				\trim($this->Config()->Get('ssl', 'cafile', '')),
+				\trim($this->Config()->Get('ssl', 'capath', ''))
+			]);
 		}
 		return $this->SMIME;
 	}
@@ -145,7 +149,9 @@ trait SMime
 			) {
 				$signed = $SMIME->verify($result['data'], null, true);
 				$result['signed'] = [
-					'success' => !empty($signed['success'])
+					'success' => !empty($signed['success']),
+					'trust' => $signed['trust'] ?? '',
+					'signers' => $signed['signers'] ?? []
 				];
 				if (!empty($signed['body'])) {
 					$result['data'] = $signed['body'];

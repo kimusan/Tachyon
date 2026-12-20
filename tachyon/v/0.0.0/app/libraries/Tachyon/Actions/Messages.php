@@ -533,12 +533,15 @@ trait Messages
 					$oMessage->Uid,
 					$oMessage->smimeSigned['partId']
 				);
-				$result = (new \Tachyon\Util\SMime\OpenSSL(''))->verify($sBody, null, $bOpaque);
+				// The user's store and the configured CAs decide whether the signer is trusted
+				$result = $this->SMIME()->verify($sBody, null, $bOpaque);
 				if ($result) {
 					if ($bOpaque) {
 						$oMessage->smimeSigned['body'] = $result['body'];
 					}
 					$oMessage->smimeSigned['success'] = $result['success'];
+					$oMessage->smimeSigned['trust'] = $result['trust'];
+					$oMessage->smimeSigned['signers'] = $result['signers'];
 				}
 			} catch (\Throwable $e) {
 				$this->logException($e);

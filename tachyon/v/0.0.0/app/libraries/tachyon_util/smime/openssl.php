@@ -15,6 +15,9 @@ class OpenSSL
 	private int $flags = 0;
 	private int $cipher_algo = \OPENSSL_CIPHER_AES_128_CBC; // \OPENSSL_CIPHER_AES_256_CBC
 	private ?string $untrusted_certificates_filename = null;
+	// CA files and directories for signer certificates; PHP adds openssl's
+	// default file when none is given, and its default directory likewise
+	private array $cainfo = [];
 
 	// Used for sign and decrypt
 	private $certificate; // OpenSSLCertificate|array|string
@@ -150,6 +153,28 @@ class OpenSSL
 	public static function isSupported() : bool
 	{
 		return \defined('PKCS7_DETACHED');
+	}
+
+	public function setCaInfo(array $cainfo) : void
+	{
+		$this->cainfo = \array_values(\array_filter($cainfo, 'strlen'));
+	}
+
+	/**
+	 * The addresses a certificate is issued to: subject emailAddress and
+	 * subjectAltName email entries
+	 */
+	private static function certificateEmails($certificate) : array
+	{
+		$data = \openssl_x509_parse($certificate) ?: [];
+		$emails = (array) ($data['subject']['emailAddress'] ?? []);
+		foreach (\explode(',', $data['extensions']['subjectAltName'] ?? '') as $name) {
+			$name = \trim($name);
+			if (\str_starts_with($name, 'email:')) {
+				$emails[] = \substr($name, 6);
+			}
+		}
+		return \array_values(\array_unique($emails));
 	}
 
 	public function setCertificate(/*OpenSSLCertificate|string*/$certificate)
@@ -346,20 +371,48 @@ class OpenSSL
 		// Second pass is the verdict. It used to be the first pass returning true,
 		// which with PKCS7_NOSIGS it does for any well-formed message, so altered
 		// or forged content was reported as validly signed. This checks the
-		// signature against the signer certificate in the message. PKCS7_NOVERIFY
-		// stays: the signer's chain is not checked against any CA, so 'success'
-		// means the content is what the certificate holder signed, not that the
-		// certificate itself is trusted.
-		$verified = \openssl_pkcs7_verify(
+		// signature against the signer certificate in the message, and writes
+		// that certificate out. PKCS7_NOVERIFY: anyone can make a certificate
+		// for any address, so 'success' only means the content is what the
+		// certificate holder signed.
+		$signers = new Temporary('smimesigner-');
+		$verified = true === \openssl_pkcs7_verify(
 			$input->filename(),
 			\PKCS7_NOVERIFY,
-			null,
+			$signers->filename(),
 			[],
 			$this->untrusted_certificates_filename
 		);
+		$certificates = [];
+		$verified && \preg_match_all('/-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----/s',
+			(string) $signers->getContents(), $certificates);
+		$certificates = $certificates[0] ?? [];
+		// Whether the certificate is to be believed: it chains to a CA, or the
+		// user has it in their store
+		$trust = '';
+		if ($certificates && true === \openssl_pkcs7_verify(
+			$input->filename(), 0, null, $this->cainfo, $this->untrusted_certificates_filename
+		)) {
+			$trust = 'ca';
+		} else if ($certificates && $this->homedir) {
+			$stored = \array_column($this->certificates(), 'id');
+			foreach ($certificates as $certificate) {
+				\in_array(static::certificateId($certificate), $stored, true) && $trust = 'store';
+			}
+		}
+		$emails = [];
+		foreach ($certificates as $certificate) {
+			$emails = \array_merge($emails, static::certificateEmails($certificate));
+		}
 		return [
 			'body' => $output ? $output->getContents() : null,
-			'success' => true === $verified
+			'success' => $verified,
+			// 'ca' or 'store', or '' when nothing vouches for the certificate
+			'trust' => $trust,
+			// The addresses the signer's certificate is issued to, for the client
+			// to compare with From
+			'signers' => \array_values(\array_unique($emails)),
+			'signerCertificates' => $certificates
 		];
 	}
 }
