@@ -15,6 +15,9 @@ class OpenSSL
 	private int $flags = 0;
 	private int $cipher_algo = \OPENSSL_CIPHER_AES_128_CBC; // \OPENSSL_CIPHER_AES_256_CBC
 	private ?string $untrusted_certificates_filename = null;
+	// CA files and directories for signer certificates; PHP adds openssl's
+	// default file when none is given, and its default directory likewise
+	private array $cainfo = [];
 
 	// Used for sign and decrypt
 	private $certificate; // OpenSSLCertificate|array|string
@@ -25,19 +28,49 @@ class OpenSSL
 		$this->homedir = $homedir;
 	}
 
+	/**
+	 * Keys and certificates come from the client and from identities.
+	 * openssl_pkey_get_private(), openssl_x509_read() and the pkcs7 functions
+	 * read a string that starts with "file://" from disk instead, so a user
+	 * could load, and export, any PEM key the web server can read. Only inline
+	 * data is taken.
+	 */
+	public static function inline(/*string|\Stringable|OpenSSLCertificate|OpenSSLAsymmetricKey*/ $value)
+	{
+		if ($value instanceof \OpenSSLCertificate || $value instanceof \OpenSSLAsymmetricKey) {
+			return $value;
+		}
+		$value = (string) $value;
+		if (0 === \strncasecmp($value, 'file://', 7)) {
+			throw new \RuntimeException('OpenSSL: keys and certificates are only taken inline, not as file://');
+		}
+		return $value;
+	}
+
 	public function getCertificate(string $filename)/* : string*/
 	{
 		return \file_get_contents("{$this->homedir}/{$filename}");
 	}
 
+	/**
+	 * The id and file name of a certificate. It used to be the
+	 * subjectKeyIdentifier, which openssl_x509_parse() returns as raw bytes
+	 * when it does not decode, so a certificate could name a path such as
+	 * ../../other.example/user/.smime/x outside the store.
+	 */
+	private static function certificateId($certificate) : ?string
+	{
+		return \openssl_x509_fingerprint($certificate, 'sha256') ?: null;
+	}
+
 	public function storeCertificate(string $certificate) : bool
 	{
-		$data = \openssl_x509_parse(\openssl_x509_read($certificate));
-		if (!$data) {
+		$x509 = \openssl_x509_read(static::inline($certificate));
+		$key = $x509 ? static::certificateId($x509) : null;
+		if (!$key) {
 			\Tachyon\Util\Log::error('OpenSSL', "parse: " . \openssl_error_string());
 			return false;
 		}
-		$key = \str_replace(':', '', $data['extensions']['subjectKeyIdentifier'] ?? $data['hash']);
 		$filename = "{$this->homedir}/{$key}.crt";
 		if (\file_exists($filename)) {
 			\Tachyon\Util\Log::debug('OpenSSL', "certificate {$key} already imported");
@@ -69,9 +102,11 @@ class OpenSSL
 			foreach (\glob("{$this->homedir}/*.crt") as $file) {
 				$filename = \basename($file);
 				$certificate = \file_get_contents($file);
-				$data = \openssl_x509_parse($certificate);
+				// Stored before file:// was refused: would be read from disk
+				$data = \strncasecmp($certificate, 'file://', 7) ? \openssl_x509_parse($certificate) : false;
 				if ($data) {
-					$key = \str_replace(':', '', $data['extensions']['subjectKeyIdentifier'] ?? $data['hash']);
+					// Files named by the old scheme are renamed once
+					$key = static::certificateId($certificate);
 					if ("{$key}.crt" != $filename && \rename("{$this->homedir}/{$filename}", "{$this->homedir}/{$key}.crt")) {
 						$filename = "{$key}.crt";
 					}
@@ -120,9 +155,31 @@ class OpenSSL
 		return \defined('PKCS7_DETACHED');
 	}
 
+	public function setCaInfo(array $cainfo) : void
+	{
+		$this->cainfo = \array_values(\array_filter($cainfo, 'strlen'));
+	}
+
+	/**
+	 * The addresses a certificate is issued to: subject emailAddress and
+	 * subjectAltName email entries
+	 */
+	private static function certificateEmails($certificate) : array
+	{
+		$data = \openssl_x509_parse($certificate) ?: [];
+		$emails = (array) ($data['subject']['emailAddress'] ?? []);
+		foreach (\explode(',', $data['extensions']['subjectAltName'] ?? '') as $name) {
+			$name = \trim($name);
+			if (\str_starts_with($name, 'email:')) {
+				$emails[] = \substr($name, 6);
+			}
+		}
+		return \array_values(\array_unique($emails));
+	}
+
 	public function setCertificate(/*OpenSSLCertificate|string*/$certificate)
 	{
-		$this->certificate = \openssl_x509_read($certificate);
+		$this->certificate = \openssl_x509_read(static::inline($certificate));
 		if (!$this->certificate) {
 			throw new \RuntimeException('OpenSSL x509: ' . \openssl_error_string());
 		}
@@ -135,7 +192,7 @@ class OpenSSL
 		?\Tachyon\Util\SensitiveString $passphrase = null
 	) : void
 	{
-		$this->privateKey = \openssl_pkey_get_private($privateKey, $passphrase);
+		$this->privateKey = \openssl_pkey_get_private(static::inline($privateKey), $passphrase);
 		if (!$this->privateKey) {
 			throw new \RuntimeException('OpenSSL setPrivateKey: ' . \openssl_error_string());
 		}
@@ -203,6 +260,7 @@ class OpenSSL
 			}
 			$input = $tmp;
 		}
+		$certificates = \array_map([static::class, 'inline'], $certificates);
 		$output = new Temporary('smimeout-');
 		$flags = \defined('PKCS7_NOOLDMIMETYPE') ? \PKCS7_NOOLDMIMETYPE : 0;
 		if (!\openssl_pkcs7_encrypt(
@@ -313,20 +371,48 @@ class OpenSSL
 		// Second pass is the verdict. It used to be the first pass returning true,
 		// which with PKCS7_NOSIGS it does for any well-formed message, so altered
 		// or forged content was reported as validly signed. This checks the
-		// signature against the signer certificate in the message. PKCS7_NOVERIFY
-		// stays: the signer's chain is not checked against any CA, so 'success'
-		// means the content is what the certificate holder signed, not that the
-		// certificate itself is trusted.
-		$verified = \openssl_pkcs7_verify(
+		// signature against the signer certificate in the message, and writes
+		// that certificate out. PKCS7_NOVERIFY: anyone can make a certificate
+		// for any address, so 'success' only means the content is what the
+		// certificate holder signed.
+		$signers = new Temporary('smimesigner-');
+		$verified = true === \openssl_pkcs7_verify(
 			$input->filename(),
 			\PKCS7_NOVERIFY,
-			null,
+			$signers->filename(),
 			[],
 			$this->untrusted_certificates_filename
 		);
+		$certificates = [];
+		$verified && \preg_match_all('/-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----/s',
+			(string) $signers->getContents(), $certificates);
+		$certificates = $certificates[0] ?? [];
+		// Whether the certificate is to be believed: it chains to a CA, or the
+		// user has it in their store
+		$trust = '';
+		if ($certificates && true === \openssl_pkcs7_verify(
+			$input->filename(), 0, null, $this->cainfo, $this->untrusted_certificates_filename
+		)) {
+			$trust = 'ca';
+		} else if ($certificates && $this->homedir) {
+			$stored = \array_column($this->certificates(), 'id');
+			foreach ($certificates as $certificate) {
+				\in_array(static::certificateId($certificate), $stored, true) && $trust = 'store';
+			}
+		}
+		$emails = [];
+		foreach ($certificates as $certificate) {
+			$emails = \array_merge($emails, static::certificateEmails($certificate));
+		}
 		return [
 			'body' => $output ? $output->getContents() : null,
-			'success' => true === $verified
+			'success' => $verified,
+			// 'ca' or 'store', or '' when nothing vouches for the certificate
+			'trust' => $trust,
+			// The addresses the signer's certificate is issued to, for the client
+			// to compare with From
+			'signers' => \array_values(\array_unique($emails)),
+			'signerCertificates' => $certificates
 		];
 	}
 }

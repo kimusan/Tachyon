@@ -795,6 +795,28 @@ export class MessageModel extends AbstractModel {
 		}
 	}
 
+	/**
+	 * '' before a verify, 'invalid', 'trusted' when the certificate is trusted
+	 * (a CA or the user's store) and issued to the From address, otherwise
+	 * 'unverified': a valid signature, but by someone not shown to be the sender.
+	 */
+	smimeSignatureState() {
+		const signed = this.smimeSigned(),
+			from = this.from[0]?.email?.toLowerCase();
+		if (null == signed?.success) {
+			return '';
+		}
+		if (!signed.success) {
+			return 'invalid';
+		}
+		return signed.trust && from && signed.signers?.some(email => email.toLowerCase() === from)
+			? 'trusted' : 'unverified';
+	}
+
+	smimeSignerNotVerified() {
+		return i18n('SMIME/SIGNER_NOT_VERIFIED', {SIGNER: this.smimeSigned()?.signers?.join(', ') || '?'});
+	}
+
 	smimeVerify(/*self, event*/) {
 		const message = this,
 			data = message.smimeSigned(); // { partId: "1", micAlg: "pgp-sha256" }
@@ -803,7 +825,6 @@ export class MessageModel extends AbstractModel {
 			params.folder = message.folder;
 			params.uid = message.uid;
 			params.bodyPart = data.bodyPart?.raw;
-			params.sigPart = data.sigPart?.bodyRaw;
 			Remote.post('SMimeVerifyMessage', null, params).then(response => {
 				if (response?.Result) {
 					if (response.Result.body) {
@@ -812,6 +833,8 @@ export class MessageModel extends AbstractModel {
 						message.html() ? message.viewHtml() : message.viewPlain();
 					}
 					data.success = response.Result.success;
+					data.trust = response.Result.trust;
+					data.signers = response.Result.signers;
 					message.smimeSigned(data);
 				}
 			});

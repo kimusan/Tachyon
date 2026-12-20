@@ -23,22 +23,7 @@ abstract class GnuPG
 	 */
 	public static function shortHomedir(string $homedir, string $tmpdir) : ?string
 	{
-		\clearstatcache();
-		\is_dir($tmpdir) || \is_link($tmpdir) || @\mkdir($tmpdir, 0700);
-		if (\is_link($tmpdir) || !\is_dir($tmpdir)) {
-			return null;
-		}
-		$stat = \stat($tmpdir);
-		// Without posix, getmyuid() is the script's owner, not this process:
-		// take the owner of a file made just now
-		if (\function_exists('posix_geteuid')) {
-			$uid = \posix_geteuid();
-		} else {
-			$file = @\tempnam(\sys_get_temp_dir(), 'uid');
-			$uid = $file ? \fileowner($file) : \getmyuid();
-			$file && \unlink($file);
-		}
-		if ($stat['uid'] !== $uid || ($stat['mode'] & 0077)) {
+		if (!\Tachyon\Util\File\Temporary::isPrivateDir($tmpdir)) {
 			\Tachyon\Util\Log::warning('GnuPG', "'{$tmpdir}' is not private to this user, not used");
 			return null;
 		}

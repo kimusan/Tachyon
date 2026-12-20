@@ -415,9 +415,10 @@
 							</div>
 						</div>
 						<div data-bind="visible: message().smimeSigned()">
-							<div class="crypto-control signed" data-bind="css: {success: true === message().smimeSigned()?.success, error: false === message().smimeSigned()?.success}">
+							<div class="crypto-control signed" data-bind="css: {success: 'trusted' === message().smimeSignatureState(), error: 'invalid' === message().smimeSignatureState()}">
 								<span data-icon="signature" data-i18n="SMIME/SIGNED_MESSAGE"></span>
 								<button class="btn" data-bind="click: smimeVerify" data-i18n="CRYPTO/VERIFY"></button>
+								<div data-icon="triangle-alert" data-bind="visible: 'unverified' === message().smimeSignatureState(), text: message().smimeSignerNotVerified()"></div>
 							</div>
 						</div>
 					</div>

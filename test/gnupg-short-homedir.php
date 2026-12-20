@@ -73,10 +73,11 @@ if (0 === posix_geteuid()) {
 	chown(dirname($tmp), 'nobody');
 	// The code stays root's, readable by nobody
 	copy(dirname(__DIR__).'/tachyon/v/0.0.0/app/libraries/tachyon_util/pgp/gnupg.php', "{$base}/gnupg.php");
+	copy(dirname(__DIR__).'/tachyon/v/0.0.0/app/libraries/tachyon_util/file/temporary.php', "{$base}/temporary.php");
 	$child = "{$base}/child.php";
 	file_put_contents($child, '<?php
 namespace Tachyon\\Util { class Log { public static function warning($n, $m) {} } }
-namespace { require '.var_export("{$base}/gnupg.php", true).';
+namespace { require '.var_export("{$base}/temporary.php", true).'; require '.var_export("{$base}/gnupg.php", true).';
 echo \\Tachyon\\Util\\PGP\\GnuPG::shortHomedir('.var_export($home, true).', '.var_export($tmp, true).') ?? "null"; }');
 	$out = shell_exec('runuser -u nobody -- php -n '.escapeshellarg($child).' 2>&1');
 	check("{$tmp}/".md5($home) === $out, "without posix, our own directory is used: {$out}");
