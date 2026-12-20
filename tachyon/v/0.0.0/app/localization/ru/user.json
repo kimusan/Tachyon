@@ -405,7 +405,8 @@
 		"CERTIFICATES": "Сертификаты S/MIME",
 		"SIGNED_MESSAGE": "S/MIME подписанное сообщение",
 		"ENCRYPTED_MESSAGE": "S/MIME шифрованное сообщение",
-		"PRIVATE_KEY_OF": "S/MIME приватный ключ для %EMAIL%"
+		"PRIVATE_KEY_OF": "S/MIME приватный ключ для %EMAIL%",
+		"SIGNER_NOT_VERIFIED": "Подписавший не подтвержден: %SIGNER%"
 	},
 	"POPUPS_FILTER": {
 		"TITLE_CREATE_FILTER": "Создать фильтр",
