@@ -112,6 +112,11 @@ trait User
 
 			$this->logWrite('Storage GC: Begin');
 			$this->StorageProvider()->GC();
+			// Temporary falls back to a tmp folder in the data folder where the temp
+			// dir is not private, and a request that died left its files there
+			foreach (\glob(\APP_PRIVATE_DATA . 'tmp/*') ?: [] as $sFile) {
+				\is_file($sFile) && \filemtime($sFile) < \time() - 3600 * 24 && @\unlink($sFile);
+			}
 			$this->logWrite('Storage GC: End');
 		} else if ($bFilesCache) {
 			$this->logWrite('Files GC: Begin');
