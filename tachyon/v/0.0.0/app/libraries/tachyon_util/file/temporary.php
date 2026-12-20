@@ -6,11 +6,52 @@ class Temporary
 {
 	protected string $filename = '';
 
+	/**
+	 * $dir, usually in the shared temporary directory, created if missing.
+	 * True only when it is a directory (not a link) owned by this process
+	 * that nobody else can enter: otherwise another local user who made it
+	 * first could swap the files in it for links.
+	 */
+	public static function isPrivateDir(string $dir) : bool
+	{
+		\clearstatcache();
+		\is_dir($dir) || \is_link($dir) || @\mkdir($dir, 0700);
+		if (\is_link($dir) || !\is_dir($dir)) {
+			return false;
+		}
+		$stat = \stat($dir);
+		// Without posix, getmyuid() is the script's owner, not this process:
+		// take the owner of a file made just now
+		if (\function_exists('posix_geteuid')) {
+			$uid = \posix_geteuid();
+		} else {
+			$file = @\tempnam(\sys_get_temp_dir(), 'uid');
+			$uid = $file ? \fileowner($file) : \getmyuid();
+			$file && \unlink($file);
+		}
+		return $stat['uid'] === $uid && !($stat['mode'] & 0077);
+	}
+
+	/**
+	 * <temp dir>/tachyon, or where another user made that, a tmp folder in
+	 * the data folder
+	 */
+	public static function dir() : string
+	{
+		$shared = \sys_get_temp_dir() . '/tachyon';
+		if (static::isPrivateDir($shared)) {
+			return $shared;
+		}
+		$data = \defined('APP_PRIVATE_DATA') ? \APP_PRIVATE_DATA . 'tmp' : '';
+		if ($data && static::isPrivateDir($data)) {
+			return $data;
+		}
+		throw new \RuntimeException("Neither '{$shared}' nor '{$data}' is a directory owned by this user and closed to others; no temporary files");
+	}
+
 	function __construct(string $name, bool $prefix = true)
 	{
-		$tmpdir = \sys_get_temp_dir() . '/tachyon';
-//		if (\Tachyon\Utils::inOpenBasedir($tmpdir) &&
-		\MailSo\Base\Utils::mkdir($tmpdir);
+		$tmpdir = static::dir();
 		if ($prefix) {
 			$this->filename = @\tempnam($tmpdir, $name);
 		} else {
