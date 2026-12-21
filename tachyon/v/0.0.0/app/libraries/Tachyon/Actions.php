@@ -688,6 +688,7 @@ class Actions
 						 */
 						'MessagesPerPageMax' => static::messagesPerPageMax($oConfig),
 						'messageNewWindow' => false,
+						'messageDblclickFullscreen' => true,
 						'markdown' => false,
 						'messageReadAuto' => true, // (bool) $oConfig->Get('webmail', 'message_read_auto', true),
 						'MessageReadDelay' => (int) $oConfig->Get('webmail', 'message_read_delay', 5),
@@ -838,6 +839,7 @@ class Actions
 						\max(10, \intval($oSettings->GetConf('MessagesPerPage', $aResult['MessagesPerPage']) ?: $aResult['MessagesPerPage']))
 					);
 					$aResult['messageNewWindow'] = (bool)$oSettings->GetConf('messageNewWindow', $aResult['messageNewWindow']);
+					$aResult['messageDblclickFullscreen'] = (bool)$oSettings->GetConf('messageDblclickFullscreen', $aResult['messageDblclickFullscreen']);
 					$aResult['markdown'] = (bool)$oSettings->GetConf('markdown', $aResult['markdown']);
 					$aResult['messageReadAuto'] = (int)$oSettings->GetConf('messageReadAuto', $aResult['messageReadAuto']);
 					$aResult['MessageReadDelay'] = (int)$oSettings->GetConf('MessageReadDelay', $aResult['MessageReadDelay']);

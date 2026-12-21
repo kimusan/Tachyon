@@ -756,7 +756,8 @@ export class MailMessageList extends AbstractViewRight {
 				// and it opened the thread or went fullscreen
 				let msg = eqs(event, '.checkboxMessage') ? null : ko.dataFor(eqs(event, '.messageListItem'));
 				if (msg) {
-					msg.threadsLen() ? this.gotoThread(msg) : toggleFullscreen();
+					msg.threadsLen() ? this.gotoThread(msg)
+						: SettingsUserStore.messageDblclickFullscreen() && toggleFullscreen();
 				}
 			}
 		});

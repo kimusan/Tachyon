@@ -114,7 +114,7 @@ export class UserSettingsGeneral extends AbstractViewSettings {
 		 'useCheckboxesInList', 'listGrouped', 'messageListPreviewLines', 'replySameFolder', 'allowSpellcheck',
 		 'replyFromAlias',
 		 'listShowEmail', 'listShowAuth', 'listShowSpam', 'listHighlightUnread',
-		 'messageReadAuto', 'showNextMessage', 'messageNewWindow', 'markdown'
+		 'messageReadAuto', 'showNextMessage', 'messageNewWindow', 'messageDblclickFullscreen', 'markdown'
 		].forEach(name => this[name] = SettingsUserStore[name]);
 
 		// Read-only, so it is not in the list above: the input's ceiling, which
@@ -204,7 +204,7 @@ export class UserSettingsGeneral extends AbstractViewSettings {
 			'UseCheckboxesInList', 'listGrouped', 'messageListPreviewLines', 'ReplySameFolder', 'allowSpellcheck',
 			'ReplyFromAlias',
 			'listShowEmail', 'listShowAuth', 'listShowSpam', 'listHighlightUnread',
-			'messageReadAuto', 'showNextMessage', 'messageNewWindow', 'markdown',
+			'messageReadAuto', 'showNextMessage', 'messageNewWindow', 'messageDblclickFullscreen', 'markdown',
 			'DesktopNotifications', 'SoundNotification']);
 
 		const fReloadLanguageHelper = (saveSettingsStep) => () => {

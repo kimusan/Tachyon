@@ -49,6 +49,7 @@
 
 ### Added
 - **Give unread messages a light background** (Settings, General). Most themes show unread messages only in bold; this tints them slightly, in light and dark themes alike. Off by default, and admins can turn it on for everyone with `mail_list_highlight_unread`. A theme can set `--unread-highlight` to use its own colour
+- **Double-click no longer has to go fullscreen** (Settings, General). Untick "Double-click a message to view it fullscreen" to keep double-clicks in the normal view. A double-click on a thread still opens the thread. Requested by @GodfreyJH (#280)
 - **More tracking pixels blocked, and a count of them.** Images from the open-tracking addresses of SendGrid, Amazon SES, HubSpot, Mailjet, Postmark, Constant Contact, ActiveCampaign, Salesforce and others are hidden like tiny images, so "Display external images" or a whitelisted sender no longer loads them, and neither does an image made invisible with `opacity` or sized into a pixel by a `<style>` block. The message view shows how many were blocked
 
 ### Fixed

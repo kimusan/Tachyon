@@ -52,6 +52,7 @@ export const SettingsUserStore = new class {
 			keyPassForget: 15,
 			showUnreadCount: 0,
 			messageNewWindow: 0,
+			messageDblclickFullscreen: 1,
 			messageReadAuto: 0,
 
 			requestReadReceipt: 0,
@@ -107,6 +108,7 @@ export const SettingsUserStore = new class {
 			'EditorDefaultType',
 			'editorWysiwyg',
 			'messageNewWindow',
+			'messageDblclickFullscreen',
 			'messageReadAuto',
 			'MsgDefaultAction',
 			'ViewHTML',

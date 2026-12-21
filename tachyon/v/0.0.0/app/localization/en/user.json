@@ -703,6 +703,7 @@
 		"IMAGES_OPTION_ALWAYS": "Show always",
 		"IMAGES_WHITELIST": "Images whitelist",
 		"MESSAGE_POPUP_WINDOW": "Popup in new window instead of tab",
+		"MESSAGE_DBLCLICK_FULLSCREEN": "Double-click a message to view it fullscreen",
 		"MAILTO": "Register as 'mailto:' links handler",
 		"HTML_TO_MD": "Convert HTML to Markdown instead of plain text"
 	},
