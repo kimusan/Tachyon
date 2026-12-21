@@ -405,7 +405,8 @@
 		"CERTIFICATES": "S/MIME-Zertifikate",
 		"SIGNED_MESSAGE": "S/MIME-signierte Nachricht",
 		"ENCRYPTED_MESSAGE": "S/MIME-verschlüsselte Nachricht",
-		"PRIVATE_KEY_OF": "Privater S/MIME-Schlüssel von %EMAIL%"
+		"PRIVATE_KEY_OF": "Privater S/MIME-Schlüssel von %EMAIL%",
+		"SIGNER_NOT_VERIFIED": "Unterzeichner nicht verifiziert: %SIGNER%"
 	},
 	"POPUPS_FILTER": {
 		"TITLE_CREATE_FILTER": "Filter erstellen",
