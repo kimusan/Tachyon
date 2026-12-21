@@ -37,6 +37,8 @@ class Literal
 
 	private int $iPos;
 
+	private bool $bEnd = false;
+
 	/**
 	 * @param resource $rStream
 	 *
@@ -99,6 +101,13 @@ class Literal
 					$sReadResult = false;
 					break;
 				}
+				// The connection ended (or timed out) before the literal did:
+				// fread() then returns '' every time, and this loop spun at full
+				// CPU until the time limit. Stop with what there is.
+				if ('' === $sAddRead) {
+					$this->bEnd = true;
+					break;
+				}
 
 				$sReadResult .= $sAddRead;
 				$iRead -= \strlen($sAddRead);
@@ -125,7 +134,7 @@ class Literal
 
 	public function stream_eof() : bool
 	{
-		return $this->iPos >= $this->iSize;
+		return $this->bEnd || $this->iPos >= $this->iSize;
 	}
 
 	public function stream_stat() : array

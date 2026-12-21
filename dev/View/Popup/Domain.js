@@ -27,8 +27,9 @@ const
 		imapTimeout: 300,
 		imapShortLogin: false,
 		imapLowerLogin: true,
-		// SSL
-		imapSslVerify_peer: false,
+		// SSL. Checking the certificate is the default: without it TLS keeps the
+		// password from onlookers but hands it to whoever answers.
+		imapSslVerify_peer: true,
 		imapSslAllow_self_signed: false,
 		// Options
 		imapExpunge_all_on_delete: false,
@@ -60,7 +61,7 @@ const
 		smtpAuthPlainLine: false,
 		smtpUsePhpMail: false,
 		// SSL
-		smtpSslVerify_peer: false,
+		smtpSslVerify_peer: true,
 		smtpSslAllow_self_signed: false,
 
 		whiteList: '',

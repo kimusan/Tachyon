@@ -33,18 +33,21 @@ class SequenceSet /*extends \SplFixedArray*/ implements \Countable
 	 */
 	public function __construct($mItems, bool $uid = true)
 	{
+		// This is the one place every FETCH, STORE and COPY sequence passes
+		// through, and it goes onto the command line as it is: anything that is
+		// not a number, '*' or a range of them becomes a number, so nothing after
+		// it can be read as more of the IMAP command. Anchored at both ends.
+		// Strings come from the client too: FolderInformation's flagsUids, sent
+		// as a string instead of an array, reached FETCH unchanged.
 		if (\is_array($mItems)) {
-			// Anchored at both ends. Without the $ anything merely starting like a
-			// range was kept whole, so "1:2 EVIL" reached the wire verbatim and
-			// anything after it was read as more of the IMAP command. Nothing in
-			// the tree feeds this anything but server-derived integers today, so
-			// it was a sharp edge rather than a hole, but this is the one place
-			// every FETCH, STORE and COPY sequence passes through.
-			$this->data = \array_values($uid ? \array_filter(\array_map(function($id){
-				return \preg_match('/^([0-9]+|\\*):([0-9]+|\\*)$/D', (string) $id) ? $id : \intval($id);
-			}, $mItems)) : $mItems);
+			$aItems = \array_map(
+				fn($id) => \preg_match('/^([0-9]+|\\*)(:([0-9]+|\\*))?$/D', (string) $id) ? $id : \intval($id),
+				$mItems
+			);
+			$this->data = \array_values($uid ? \array_filter($aItems) : $aItems);
 		} else if (\is_scalar($mItems)) {
-			$this->data[] = $mItems;
+			$this->data[] = \preg_match('/^([0-9]+|\\*)(:([0-9]+|\\*))?(,([0-9]+|\\*)(:([0-9]+|\\*))?)*$/D', (string) $mItems)
+				? $mItems : \intval($mItems);
 		}
 		$this->UID = $uid;
 	}

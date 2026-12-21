@@ -149,6 +149,28 @@ abstract class NetClient
 		}
 	}
 
+	/**
+	 * With the security type "detect", TLS is used only when the server's
+	 * greeting offers STARTTLS, and that greeting is not protected: someone
+	 * on the way can remove the offer, and the login then went out in clear.
+	 * Now it does not, unless the server is on this machine.
+	 */
+	protected function refuseLoginInClear() : void
+	{
+		$sHost = \strtolower(\preg_replace('#^[a-z0-9._]{2,8}://#i', '', $this->Settings->host));
+		if (Enumerations\ConnectionSecurityType::AUTO_DETECT === $this->Settings->type
+		 && !$this->Encrypted()
+		 && !\in_array(\trim($sHost, '[]'), ['localhost', '::1'])
+		 && !\preg_match('/^127\.\d+\.\d+\.\d+$/D', $sHost)
+		 && !\str_starts_with($sHost, '/')
+		 && !\str_starts_with(\strtolower($this->Settings->host), 'unix://')) {
+			$this->writeLogException(
+				new Exceptions\SocketUnsuppoterdSecureConnectionException(
+					'The server offers no STARTTLS, so the login would go out in clear'),
+				\LOG_ERR);
+		}
+	}
+
 	public function Encrypted() : bool
 	{
 		return $this->rConnect && !empty(\stream_get_meta_data($this->rConnect)['crypto']);
@@ -156,6 +178,15 @@ abstract class NetClient
 
 	public function EnableCrypto() : void
 	{
+		// A server sends nothing after its reply to STARTTLS. Anything already
+		// read past that reply came before TLS, from whoever is on the way,
+		// and PHP would hand it out as the first data after TLS is on.
+		if ($this->rConnect && \stream_get_meta_data($this->rConnect)['unread_bytes']) {
+			$this->writeLogException(
+				new \MailSo\RuntimeException('Data after the reply to STARTTLS, before TLS began'),
+				\LOG_ERR);
+		}
+
 		$bSuccess = false;
 		if ($this->rConnect && \MailSo\Base\Utils::FunctionCallable('stream_socket_enable_crypto')) {
 			$crypto_method = STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT;
