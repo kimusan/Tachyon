@@ -608,7 +608,8 @@
 		"LIST_SHOW_EMAIL": "Показывать адрес отправителя рядом с именем",
 		"LIST_SHOW_AUTH": "Показывать результаты проверки SPF, DKIM и DMARC",
 		"LIST_SHOW_SPAM": "Показывать уровень спама",
-		"LIST_HIGHLIGHT_UNREAD": "Выделять непрочитанные письма светлым фоном"
+		"LIST_HIGHLIGHT_UNREAD": "Выделять непрочитанные письма светлым фоном",
+		"MESSAGE_DBLCLICK_FULLSCREEN": "Двойной клик по письму откроет его на весь экран"
 	},
 	"SETTINGS_CONTACTS": {
 		"LABEL_CONTACTS_AUTOSAVE": "Автоматически добавлять получателей писем в адресную книгу",
