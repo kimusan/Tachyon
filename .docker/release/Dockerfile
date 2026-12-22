@@ -194,6 +194,5 @@ USER root
 WORKDIR /tachyon
 VOLUME /var/lib/tachyon
 EXPOSE 8888
-EXPOSE 9000
 ENTRYPOINT []
 CMD ["/entrypoint.sh"]

@@ -121,3 +121,7 @@ docker exec -it $( docker-compose -f docker-compose.traefik.yml ps -q tachyon ) 
 ```
 
 Now, login to [https://tachyon.example.com/?admin](https://tachyon.example.com/?admin) with user `admin` and the admin password.
+
+## Behind a reverse proxy
+
+nginx in the image hands PHP the address of whoever connects to it. Behind a reverse proxy that is the proxy, so the auth log, fail2ban and plugins that check addresses would all see the proxy. Set `TRUSTED_PROXIES` to the proxy's addresses or CIDR ranges, separated by spaces, and the client's address is taken from the `X-Forwarded-For` header that the proxy adds. The header is only believed from those addresses, so keep the list to your proxies.

@@ -55,8 +55,13 @@ services:
       - "traefik.http.services.tachyon.loadbalancer.server.port=8888"
     expose:
       - 8888
+    ports:
+      - 9253:9253
     environment:
       - DEBUG=true
+      # traefik's address, so that the client's address is logged instead.
+      # Narrow this to the subnet of traefik-network
+      - TRUSTED_PROXIES=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
     volumes:
       - tachyon:/var/lib/tachyon
     networks:
@@ -65,14 +70,13 @@ services:
     restart: unless-stopped
 
   # This provides prometheus metrics for tachyon's php-fpm
+  # php-fpm only listens inside the tachyon container, so the exporter shares
+  # its network namespace; its port 9253 is published on the tachyon service
   php-fpm-exporter:
     image: hipages/php-fpm_exporter:2.2.0
-    ports:
-      - 9253:9253
+    network_mode: service:tachyon
     environment:
-      - PHP_FPM_SCRAPE_URI=tcp://tachyon:9000/status
-    networks:
-      - default
+      - PHP_FPM_SCRAPE_URI=tcp://127.0.0.1:9000/status
 
 networks:
   default:

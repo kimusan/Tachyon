@@ -15,6 +15,24 @@ if ! ip a | grep 'inet6 ' > /dev/null; then
     sed -i '/listen \[::\]:/d' /etc/nginx/nginx.conf
 fi
 
+# Behind a reverse proxy, take the client address from X-Forwarded-For, but
+# only from the proxies listed: anyone else could put any address there
+TRUSTED_PROXIES=${TRUSTED_PROXIES:-}
+echo '# Written by entrypoint.sh from TRUSTED_PROXIES' > /etc/nginx/real_ip.conf
+if [ -n "$TRUSTED_PROXIES" ]; then
+    for proxy in $TRUSTED_PROXIES; do
+        case "$proxy" in
+            *[!0-9A-Fa-f.:/]*) echo "[ERROR] TRUSTED_PROXIES: '$proxy' is not an address or CIDR range"; exit 1 ;;
+        esac
+        echo "set_real_ip_from $proxy;" >> /etc/nginx/real_ip.conf
+    done
+    {
+        echo 'real_ip_header X-Forwarded-For;'
+        echo 'real_ip_recursive on;'
+    } >> /etc/nginx/real_ip.conf
+    echo "[INFO] Taking the client address from X-Forwarded-For of: $TRUSTED_PROXIES"
+fi
+
 # Set attachment size limit
 sed -i "s/<UPLOAD_MAX_SIZE>/$UPLOAD_MAX_SIZE/g" /usr/local/etc/php-fpm.d/php-fpm.conf /etc/nginx/nginx.conf
 sed -i "s/<MEMORY_LIMIT>/$MEMORY_LIMIT/g" /usr/local/etc/php-fpm.d/php-fpm.conf
