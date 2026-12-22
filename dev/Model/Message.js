@@ -590,7 +590,9 @@ export class MessageModel extends AbstractModel {
 			prop = property => style.getPropertyValue(property);
 		let attachments = '';
 		this.attachments.forEach(attachment => {
-			attachments += `<a href="${attachment.linkDownload()}">${attachment.fileName}</a>`;
+			// A part of a message parsed here (an attached message, PGP/MIME or
+			// S/MIME) keeps the file name its sender wrote
+			attachments += `<a href="${encodeHtml(attachment.linkDownload())}">${encodeHtml(attachment.fileName)}</a>`;
 		});
 		sdoc.write(PreviewHTML
 			.replace('<title>', '<title>'+subject)
