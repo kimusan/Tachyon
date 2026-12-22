@@ -1,53 +1,147 @@
 'use strict';
 // Run with: node --test test/clean-html-style-urls.test.js
 //
-// With "allow styles" on, a <style> block in a message kept its rules as
-// written. Style attributes only keep url() in three properties, and those go
-// through the remote content consent; a rule in a <style> block went through
-// neither, so .x{background:url(?/ProxyExternal/...)} made the server fetch a
-// sender's URL (and, with the proxy off, the browser itself) as soon as the
-// message was opened: a read receipt without consent. Rules now lose every
-// declaration that loads something, except inline data:image/ ones.
+// With "allow styles" on, a message's <style> blocks are kept, inside the
+// message's namespace and without declarations that load something (they would
+// skip the remote content consent). Our own regex parser read some blocks
+// differently than the browser: a "{" in a rule body or a "}" in a string let
+// a rule out of the namespace, over the whole webmail UI, or a url() past the
+// filter; an unclosed url( or a second image-set() candidate went past it too.
+// The browser parses the block now (CSSStyleSheet), and only what it parsed is
+// written out.
 //
-// There is no DOM in node, so the helper is sliced out of Html.js.
+// There is no DOM in node, so the helpers are sliced out of Html.js and run on
+// stand-ins of the CSS object model, holding what Chromium and Firefox make of
+// the blocks.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'dev/Common/Html.js'), 'utf8');
-const start = html.indexOf('dropCSSUrls = rules =>');
-const end = html.indexOf(',\n\n', start);
-const dropCSSUrls = start === -1 ? null
-	: new Function(`return ${html.slice(start, end).replace(/^dropCSSUrls = /, '')}`)();
+const start = html.indexOf('\tcssLoads = ');
+const end = html.indexOf('\t/**\n\t * The images a <style>', start);
 
-test('rules in <style> blocks go through dropCSSUrls()', () => {
-	assert.ok(dropCSSUrls, 'no dropCSSUrls() in dev/Common/Html.js: <style> rules keep their url()');
-	assert.match(html, /rules: dropCSSUrls\(cleanCSS\(arr\[4\]\)\)/, 'parseCSS() does not use dropCSSUrls()');
+class CSSStyleRule {
+	constructor(selectorText, declarations, cssRules = []) {
+		this.selectorText = selectorText;
+		this.cssRules = cssRules;
+		const list = declarations.slice();
+		this.style = new Proxy({
+			get length() { return list.length; },
+			getPropertyValue: name => (list.find(d => d[0] === name) || [, ''])[1],
+			// A shorthand goes with its longhands
+			removeProperty: name => {
+				const names = { 'white-space': ['white-space-collapse', 'text-wrap-mode'] }[name] || [name];
+				for (let i = list.length; i--;) names.includes(list[i][0]) && list.splice(i, 1);
+			},
+			get cssText() { return list.map(d => `${d[0]}: ${d[1]};`).join(' '); }
+		}, { get: (t, k) => /^\d+$/.test(k) ? list[k][0] : t[k] });
+	}
+}
+class CSSMediaRule {
+	constructor(mediaText, cssRules) {
+		this.media = { mediaText };
+		this.cssRules = cssRules;
+	}
+}
+class CSSFontFaceRule {}
+
+const ordinary = 'body{margin:0} html .x, p.y > a:is(b, c)[title="a,b"]{color:red;-webkit-text-size-adjust:100%;'
+	+ 'white-space:nowrap;background:url(data:image/png;base64,AAAA) no-repeat}'
+	+ ' @media screen{.x{width:100%!important}} @font-face{font-family:x;src:url(https://t.example/j)}';
+
+// What the browsers make of each block
+const parsed = {
+	// F37: "x{}" is a nested rule, so "#rl-app::after" is a rule of its own
+	"a{x{}}#rl-app::after{content:'X';position:fixed}": () => [
+		new CSSStyleRule('a', [], [new CSSStyleRule('& x', [])]),
+		new CSSStyleRule('#rl-app::after', [['content', '"X"'], ['position', 'fixed']])
+	],
+	// F82: the "}" is part of the string
+	"p{content:'} ;background:url(https://t%2Eexample/o);{}": () => [
+		new CSSStyleRule('p', [['content', '"} ;background:url(https://t%2Eexample/o);{}"']])
+	],
+	// F77: an unclosed url( is a URL all the same
+	'div{color:red;background:url(https://t.example/g/': () => [
+		new CSSStyleRule('div', [['color', 'red'], ['background-image', 'url("https://t.example/g/")'],
+			['background-color', 'initial']])
+	],
+	// F54: image-set() strings are url() by now
+	".a{background:image-set(url(data:image/gif,x) 1x, 'https://t.example/b.png' 2x)}": () => [
+		new CSSStyleRule('.a', [
+			['background-image', 'image-set(url("data:image/gif,x") 1x, url("https://t.example/b.png") 2x)']])
+	],
+	[ordinary]: () => [
+		new CSSStyleRule('body', [['margin', '0px']]),
+		new CSSStyleRule('html .x, p.y > a:is(b, c)[title="a,b"]', [['color', 'red'],
+			['-webkit-text-size-adjust', '100%'], ['white-space-collapse', 'collapse'], ['text-wrap-mode', 'nowrap'],
+			['background-image', 'url("data:image/png;base64,AAAA")'], ['background-repeat', 'no-repeat']]),
+		new CSSMediaRule('screen', [new CSSStyleRule('.x', [['width', '100% !important']])]),
+		new CSSFontFaceRule()
+	]
+};
+class CSSStyleSheet {
+	replaceSync(text) {
+		assert.ok(parsed[text], `no stand-in for ${text}`);
+		this.cssRules = parsed[text]();
+	}
+}
+
+const helpers = parse => start === -1 || end === -1 ? null : new Function(
+	'CSSStyleSheet', 'CSSStyleRule', 'CSSMediaRule', 'cssParses',
+	`const ${html.slice(start, end).trim().replace(/,$/, ';')} return { cssLoads, cssSelectors, parseCSS };`
+)(CSSStyleSheet, CSSStyleRule, CSSMediaRule, parse);
+const h = helpers(true);
+const out = source => {
+	const css = h.parseCSS(source);
+	css.applyNamespace('#ns');
+	return css.toString();
+};
+
+test('the browser parses <style> blocks', () => {
+	assert.ok(h, 'no cssLoads() ... parseCSS() in dev/Common/Html.js');
+	assert.match(html, /allowStyles\(\) && cssParses\)/, 'styles are allowed without CSSStyleSheet');
+	assert.strictEqual(helpers(false).parseCSS('a{color:red}').length, 0, 'parsed without CSSStyleSheet');
+});
+
+test('every rule stays inside the namespace', () => {
+	const css = out("a{x{}}#rl-app::after{content:'X';position:fixed}");
+	assert.strictEqual(css, '#ns .mail-body #rl-app::after {\ncontent: "X"; position: fixed;}\n');
 });
 
 test('declarations that load something are dropped', () => {
-	for (const rule of [
-		'background:url(?/ProxyExternal/aHR0cHM6Ly9ldmls)',
-		'background-image: url("https://tracker.example/p.gif")',
-		"list-style-image:url('//tracker.example/p.gif')",
-		'border-image-source: URL(https://tracker.example/b)',
-		'background: image-set("https://tracker.example/a.png" 1x)',
-		'background: -webkit-image-set(url(https://tracker.example/a.png) 1x)',
-		'mask: url(https://tracker.example/m.svg#x)',
-		'background: \\75 rl(https://tracker.example/e)',
-		'cursor: url(https://tracker.example/c), auto'
+	assert.strictEqual(out("p{content:'} ;background:url(https://t%2Eexample/o);{}"), '');
+	assert.strictEqual(out('div{color:red;background:url(https://t.example/g/'),
+		'#ns .mail-body div {\ncolor: red; background-color: initial;}\n');
+	assert.strictEqual(out(".a{background:image-set(url(data:image/gif,x) 1x, 'https://t.example/b.png' 2x)}"), '');
+	for (const value of [
+		'url("https://t.example/p.gif")',
+		'url("?/ProxyExternal/aHR0cHM6Ly9ldmls")',
+		'url("data:image/gif,x"), url("https://t.example/e.png")',
+		'image-set(url("https://t.example/a.png") 1x)',
+		'-webkit-cross-fade(url("data:image/gif,x"), url("https://t.example/c.png"), 50%)',
+		'image("https://t.example/d.png")',
+		'element(#x)',
+		'url("https://t.example/c"), auto'
 	]) {
-		const out = dropCSSUrls(`color:red;${rule};margin:0`);
-		assert.ok(!/tracker|ProxyExternal/i.test(out), `kept: ${rule} -> ${out}`);
-		assert.match(out, /color:red;/, `lost the declaration before: ${out}`);
-		assert.match(out, /margin:0/, `lost the declaration after: ${out}`);
+		assert.ok(h.cssLoads(value), `kept: ${value}`);
 	}
 });
 
 test('inline images and ordinary declarations stay', () => {
-	assert.strictEqual(dropCSSUrls('color:red; font-weight:bold'), 'color:red; font-weight:bold');
-	assert.strictEqual(dropCSSUrls('background:url(data:image/png;base64,AAAA) no-repeat'),
-		'background:url(data:image/png;base64,AAAA) no-repeat');
-	assert.strictEqual(dropCSSUrls('content:"\\2022"'), 'content:"\\2022"');
+	for (const value of ['red', '"\\2022"', 'url("data:image/png;base64,AAAA") no-repeat',
+		'image-set(url("data:image/gif,x") 1x)']) {
+		assert.ok(!h.cssLoads(value), `dropped: ${value}`);
+	}
+	assert.strictEqual(out(ordinary),
+		'#ns .mail-body {\nmargin: 0px;}\n'
+		+ '#ns .mail-body .msg-x,#ns .mail-body p.msg-y > a:is(b, c)[title="a,b"] {\n'
+		+ 'color: red; background-image: url("data:image/png;base64,AAAA"); background-repeat: no-repeat;}\n'
+		+ '@media screen {\n#ns .mail-body .msg-x {\nwidth: 100% !important;}\n}\n');
+});
+
+test('selector lists split at their own commas only', () => {
+	assert.deepStrictEqual(h.cssSelectors('a, b:is(c, d) > e[title="f,g"], h[title=\'i)\'], j\\,k'),
+		['a', 'b:is(c, d) > e[title="f,g"]', "h[title='i)']", 'j\\,k']);
 });

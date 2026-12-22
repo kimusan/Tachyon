@@ -19,6 +19,9 @@ const
 
 	tmpl = createElement('template'),
 
+	// Safari 16.4 and newer, Chrome 73, Firefox 101
+	cssParses = !!globalThis.CSSStyleSheet?.prototype.replaceSync,
+
 	turndown = new TurndownService(),
 
 	htmlre = /[&<>"']/g,
@@ -188,24 +191,42 @@ const
 	// A <style> block skips the remote content consent that style attributes go
 	// through, so a url() in it would load without asking: directly when remote
 	// images are allowed by the CSP, else relative to this origin through
-	// ?/ProxyExternal. Drop every declaration that loads something, except an
-	// inline data:image/ one. A backslash before "(" may be a CSS escape
-	// spelling "url", so such declarations go too.
-	dropCSSUrls = rules => rules
-		.replace(/[^;{}]*\\[^;{}]*\([^;{}]*;?/g, '')
-		.replace(new RegExp(String.raw`[^;{}]*\b(?:url|image|image-set|cross-fade|element|src)\s*\(`
-			+ String.raw`(?!\s*['"]?\s*data:image\/)[^)]*\)[^;{}]*;?`, 'gi'), ''),
+	// ?/ProxyExternal. A declaration that loads something is dropped, except an
+	// inline data:image/ one. The value is the browser's own serialization:
+	// escapes are resolved and image-set() strings are url("...") by then.
+	cssLoads = value => /\b(?:image|cross-fade|element|src)\s*\(/i.test(value)
+		|| (value.match(/url\(/gi) || []).length !== (value.match(/url\("data:image\//gi) || []).length,
 
-	/*
-		Parses given css string, and returns css object
-		keys as selectors and values are css rules
-		eliminates all css comments before parsing
+	// The selectors of a list, split at the commas outside brackets and strings
+	cssSelectors = text => {
+		const list = [];
+		let depth = 0, quote = '', item = '';
+		for (let i = 0; i < text.length; ++i) {
+			const c = text[i];
+			if ('\\' === c) {
+				item += c + (text[++i] || '');
+				continue;
+			}
+			if (quote) {
+				quote = c === quote ? '' : quote;
+			} else if ('"' === c || "'" === c) {
+				quote = c;
+			} else if ('(' === c || '[' === c) {
+				++depth;
+			} else if (')' === c || ']' === c) {
+				--depth;
+			} else if (',' === c && !depth) {
+				list.push(item);
+				item = '';
+				continue;
+			}
+			item += c;
+		}
+		list.push(item);
+		return list.map(item => item.trim());
+	},
 
-		@param source css string to be parsed
-
-		@return object css
-	*/
-	parseCSS = source => {
+	cssList = () => {
 		const css = [];
 		css.toString = () => css.reduce(
 			(ret, tmp) =>
@@ -216,65 +237,76 @@ const
 			''
 		);
 		/**
-		 * Given css array, parses it and then for every selector,
-		 * prepends namespace to prevent css collision issues
+		 * Prepends the namespace to every selector, to keep the rules inside the message
 		 */
 		css.applyNamespace = namespace => css.forEach(obj => {
 			if (obj.type === 'media') {
 				obj.subStyles.applyNamespace(namespace);
 			} else {
-				obj.selector = obj.selector.split(',').map(selector =>
+				obj.selector = cssSelectors(obj.selector).map(selector =>
 					(namespace + ' .mail-body ' + selector.replace(/\./g, '.msg-'))
 					.replace(/\sbody/gi, '')
 				).join(',');
 			}
 		});
+		return css;
+	},
 
-		if (source) {
-			source = source
-				// strip comments
-				.replace(/\/\*[\s\S]*?\*\//gi, '')
-				// strip MS Word comments
-				.replace(/<!--[\s\S]*?-->/gi, '')
-				// strip HTML, as < is no CSS combinator anyway
-				.replace(/<[\s\S]*/gi, '');
-//				.replace(/<\/?[a-z][\s\S]*?>/gi, '');
-
-			// unified regex to match css & media queries together
-			let unified = /(?:(\s*?@(?:media)[\s\S]*?){([\s\S]*?)}\s*?})|(?:([\s\S]*?){([\s\S]*?)})/gi,
-				arr;
-
-			while (true) {
-				arr = unified.exec(source);
-				if (arr === null) {
-					break;
+	cssWalk = (rules, css) => {
+		for (const rule of rules) {
+			if (rule instanceof CSSMediaRule) {
+				css.push({
+					selector: '@media ' + rule.media.mediaText,
+					type: 'media',
+					subStyles: cssWalk(rule.cssRules, cssList())
+				});
+			} else if (rule instanceof CSSStyleRule) {
+				// Nested rules are left out, and the other @ rules (@import,
+				// @font-face, @keyframes, ...) above
+				const style = rule.style;
+				// A shorthand now, which the browser lists as its longhands
+				style.removeProperty('white-space');
+				for (let i = style.length; i--;) {
+					const property = style[i];
+					if ('-' === property[0] || cssLoads(style.getPropertyValue(property))) {
+						style.removeProperty(property);
+					}
 				}
-
-				let selector = arr[arr[2] === undefined ? 3 : 1].split('\r\n').join('\n').trim()
-					// Never have more than a single line break in a row
-					.replace(/\n+/, "\n")
+				const selector = rule.selectorText
 					// Remove :root and html
 					.split(/\s+/g).map(item => item.replace(/^(:root|html)$/, '')).join(' ').trim();
-
-				// determine the type
-				if (selector.includes('@media')) {
-					// we have a media query
-					css.push({
-						selector: selector,
-						type: 'media',
-						subStyles: parseCSS(arr[2] + '\n}') //recursively parse media query inner css
-					});
-				} else if (selector && !selector.includes('@')) {
-					// we have standard css
-					// ignores @import, @keyframe, @font-face statements
-					css.push({
-						selector: selector,
-						rules: dropCSSUrls(cleanCSS(arr[4]))
-					});
-				}
+				selector && style.length && css.push({
+					selector: selector,
+					rules: style.cssText
+				});
 			}
 		}
+		return css;
+	},
 
+	/**
+	 * The rules of a <style> block, as the browser parses them: a parser of our
+	 * own read some blocks differently than the browser does, which let rules
+	 * out of the message and declarations past the filter. Without constructable
+	 * style sheets there are none, and the message shows without its <style>
+	 * blocks, as with "allow styles" off.
+	 *
+	 * @param source css string to be parsed
+	 *
+	 * @return array of rules
+	 */
+	parseCSS = source => {
+		const css = cssList();
+		if (source && cssParses) {
+			const sheet = new CSSStyleSheet();
+			try {
+				// Ignores @import
+				sheet.replaceSync(source);
+			} catch {
+				return css;
+			}
+			cssWalk(sheet.cssRules, css);
+		}
 		return css;
 	},
 
@@ -393,7 +425,7 @@ export const
 				//'class', 'id', 'target'
 			];
 
-		if (SettingsUserStore.allowStyles()) {
+		if (SettingsUserStore.allowStyles() && cssParses) {
 			allowedAttributes.push('class');
 		} else {
 			msgId = 0;
