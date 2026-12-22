@@ -912,11 +912,14 @@ export class ComposePopupView extends AbstractViewPopup {
 					isHtml = signature.startsWith(':HTML:'),
 					fromLine = oLastMessage ? emailArrayToStringLineHelper(oLastMessage.from, true) : '';
 				if (fromLine) {
-					signature = signature.replace(/{{FROM-FULL}}/g, fromLine);
+					// The sender chose the name: text in an HTML signature, and taken
+					// literally, not as a replacement pattern like $&
+					const text = isHtml ? encodeHtml : s => s;
+					signature = signature.replace(/{{FROM-FULL}}/g, () => text(fromLine));
 					if (!fromLine.includes(' ') && 0 < fromLine.indexOf('@')) {
 						fromLine = fromLine.replace(/@\S+/, '');
 					}
-					signature = signature.replace(/{{FROM}}/g, fromLine);
+					signature = signature.replace(/{{FROM}}/g, () => text(fromLine));
 				}
 				signature = (isHtml ? signature.slice(6) : signature)
 					.replace(/\r/g, '')
