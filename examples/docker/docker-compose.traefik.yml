@@ -59,6 +59,9 @@ services:
       - 9253:9253
     environment:
       - DEBUG=true
+      # traefik's address, so that the client's address is logged instead.
+      # Narrow this to the subnet of traefik-network
+      - TRUSTED_PROXIES=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
     volumes:
       - tachyon:/var/lib/tachyon
     networks:
