@@ -18,10 +18,11 @@ commandTests:
           ls -al /var/lib/tachyon/_data_/_default_/admin_password.txt
           nc -vz 127.0.0.1 8888
           nc -vz 127.0.0.1 9000
+          if netstat -ltn | grep ':9000 ' | grep -v ' 127.0.0.1:9000 '; then echo 'php-fpm listens beyond 127.0.0.1'; exit 1; fi
           wget -S -T 3 -O /dev/null http://127.0.0.1:8888
           kill `pidof supervisord`
 metadataTest:
-  exposedPorts: ["8888", "9000"]
+  exposedPorts: ["8888"]
   volumes: ["/var/lib/tachyon"]
   entrypoint: []
   cmd: ["/entrypoint.sh"]
