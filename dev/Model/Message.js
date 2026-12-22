@@ -40,6 +40,41 @@ const
 		}
 	},
 
+	inDomain = (domain, base) => !!base && (domain === base || domain.endsWith('.' + base)),
+
+	/**
+	 * Whether a remote images whitelist entry covers a sender address or else an
+	 * image URL. "user@example.com" is that address, "@example.com" and
+	 * "example.com" that domain and its subdomains, "://cdn.example.com" that
+	 * host; a path after the host narrows it to the URLs under it. They were
+	 * matched anywhere in the address or URL, so "://cdn.example.com" also took
+	 * https://cdn.example.com.evil.example/ and "example.com" took
+	 * bob@example.com.evil.example.
+	 */
+	whitelistCovers = (entry, email, src) => {
+		entry = entry.toLowerCase();
+		if (email) {
+			email = email.toLowerCase();
+			const domain = email.slice(email.lastIndexOf('@') + 1);
+			return entry.includes('@')
+				? (entry.startsWith('@') ? inDomain(domain, entry.slice(1)) : email === entry)
+				: !/[:/]/.test(entry) && inDomain(domain, entry);
+		}
+		let url;
+		try {
+			url = new URL(src, location.href);
+		} catch {
+			return false;
+		}
+		const exact = entry.startsWith('://'),
+			hostPath = exact ? entry.slice(3) : entry,
+			slash = hostPath.includes('/') ? hostPath.indexOf('/') : hostPath.length,
+			host = hostPath.slice(0, slash);
+		return !entry.includes('@')
+			&& (exact ? url.host === host : inDomain(url.hostname, host))
+			&& url.pathname.toLowerCase().startsWith(hostPath.slice(slash));
+	},
+
 	PreviewHTML = `<html>
 <head>
 	<meta charset="utf-8">
@@ -578,11 +613,12 @@ export class MessageModel extends AbstractModel {
 		return self;
 	}*/
 
-	showExternalImages(regex) {
+	showExternalImages(whitelist) {
 		const body = this.body;
 		if (body && this.hasImages()) {
-			if (regex) {
-				regex = [];
+			let entries = null;
+			if (whitelist) {
+				entries = [];
 				SettingsUserStore.viewImagesWhitelist().trim().split(/[\s\r\n,;]+/g).forEach(rule => {
 					rule = rule.split('+');
 					rule[0] = rule[0].trim();
@@ -591,20 +627,17 @@ export class MessageModel extends AbstractModel {
 					 && (!rule.includes('dkim') || 'pass' === this.dkim[0]?.[0])
 					 && (!rule.includes('dmarc') || 'pass' === this.dmarc[0]?.[0])
 					) {
-						regex.push(rule[0].replace(/[/\-\\^$*+?.()|[\]{}]/g, '\\$&'));
+						entries.push(rule[0]);
 					}
 				});
-				regex = regex.join('|').replace(/\|+/g, '|');
-				if (regex) {
-					regex = new RegExp(regex);
-					if (this.from[0]?.email.match(regex)) {
-						regex = null;
-					}
+				const email = this.from[0]?.email;
+				if (email && entries.some(entry => whitelistCovers(entry, email))) {
+					entries = null;
 				}
 			}
 			let hasImages = false,
 				isValid = src => {
-					if (null == regex || (regex && src.match(regex))) {
+					if (null == entries || entries.some(entry => whitelistCovers(entry, '', src))) {
 						return true;
 					}
 					hasImages = true;
