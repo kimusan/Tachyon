@@ -742,13 +742,14 @@ export const
 			}
 
 			// Only the three properties below go through the remote content and
-			// cid: handling. A url() in any other property (border-image-source,
-			// mask-image, filter, ...) would load without consent, a relative one
-			// through ?/ProxyExternal on this origin, so drop those outright.
+			// cid: handling, and not on a hidden tracking pixel. A url() in any
+			// other property (border-image-source, mask-image, filter, ...) would
+			// load without consent, a relative one through ?/ProxyExternal on this
+			// origin, so drop those outright.
 			for (let i = oStyle.length; i--;) {
 				const property = oStyle[i];
-				if (!['background-image', 'list-style-image', 'content'].includes(property)
-				 && /url\s*\(/i.test(oStyle.getPropertyValue(property))) {
+				if ((skipStyle || !['background-image', 'list-style-image', 'content'].includes(property))
+				 && /\b(?:url|image|cross-fade|element|src)\s*\(/i.test(oStyle.getPropertyValue(property))) {
 					oStyle.removeProperty(property);
 				}
 			}
@@ -767,13 +768,16 @@ export const
 					urls_remote = [], // 'data-x-style-url'
 					urls_broken = []; // 'data-x-broken-style-src'
 				['backgroundImage', 'listStyleImage', 'content'].forEach(property => {
-					if (oStyle[property]) {
-						let value = oStyle[property],
-							found = value.match(/url\s*\(([^)]+)\)/i);
-						if (found) {
-							oStyle[property] = null;
-							found = found[1].replace(/^["'\s]+|["'\s]+$/g, '');
-							let lowerUrl = found.toLowerCase();
+					const value = oStyle[property];
+					// Every url(): one with an inline image first let the remote
+					// layers or image-set() candidates after it load without consent
+					if (value && /url\s*\(/i.test(value)) {
+						oStyle[property] = null;
+						if (!cssLoads(value)) {
+							oStyle[property] = value;
+						} else for (const m of value.matchAll(/url\s*\(([^)]+)\)/gi)) {
+							const found = m[1].replace(/^["'\s]+|["'\s]+$/g, ''),
+								lowerUrl = found.toLowerCase();
 							if (lowerUrl.startsWith('cid:')) {
 								const attachment = findAttachmentByCid(found);
 								if (attachment?.linkPreview && name) {
@@ -784,9 +788,7 @@ export const
 							} else if (httpre.test(lowerUrl)) {
 								result.hasExternals = true;
 								urls_remote.push([property, found]);
-							} else if (lowerUrl.startsWith('data:image/')) {
-								oStyle[property] = value;
-							} else {
+							} else if (!lowerUrl.startsWith('data:image/')) {
 								urls_broken.push([property, found]);
 							}
 						}
