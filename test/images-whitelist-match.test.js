@@ -7,6 +7,10 @@
 // bank.example.evil.example, which then loaded every image. An entry now
 // stands for an address, a domain or a host.
 //
+// +spf, +dkim and +dmarc took the first result's status, whatever domain it
+// passed for: a sender signing with a domain of its own, under someone else's
+// From, passed them. They need a pass for the From domain now.
+//
 // There is no DOM in node, so the helpers are sliced out of Message.js.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -15,8 +19,10 @@ const path = require('node:path');
 
 const src = fs.readFileSync(path.join(__dirname, '..', 'dev/Model/Message.js'), 'utf8');
 const helpers = src.match(/^\tinDomain = [\s\S]*?^\twhitelistCovers = [\s\S]*?^\t},$/m);
-const covers = helpers && new Function('location',
-	`const ${helpers[0].trim().replace(/,$/, ';')} return whitelistCovers;`)({ href: 'https://mail.example/' });
+const { covers, passed } = helpers ? new Function('location',
+	`const ${helpers[0].trim().replace(/,$/, ';')} return { covers: whitelistCovers,`
+	+ ` passed: 'undefined' === typeof authPassed ? null : authPassed };`
+)({ href: 'https://mail.example/' }) : {};
 
 test('showExternalImages() uses whitelistCovers()', () => {
 	assert.ok(covers, 'no whitelistCovers() in dev/Model/Message.js');
@@ -54,4 +60,16 @@ test('image URLs', () => {
 	]) {
 		assert.ok(!covers(entry, '', url), `${entry} took ${url}`);
 	}
+});
+
+test('authentication results count for the sender\'s domain only', () => {
+	assert.ok(passed, 'no authPassed() in dev/Model/Message.js');
+	assert.match(src, /'pass' === from\?\.dkimStatus/, '+dkim does not use the per-address DKIM status');
+	assert.ok(passed([['pass', 'bounce@bank.example']], 'bank.example'));
+	assert.ok(passed([['pass', 'mail.bank.example']], 'bank.example'));
+	assert.ok(passed([['fail', 'evil.example'], ['pass', 'bank.example']], 'bank.example', true));
+	assert.ok(!passed([['pass', 'evil.example']], 'bank.example'));
+	assert.ok(!passed([['pass', '']], 'bank.example'));
+	assert.ok(!passed([['pass', 'mail.bank.example']], 'bank.example', true));
+	assert.ok(!passed([['pass', 'bank.example.evil.example']], 'bank.example'));
 });

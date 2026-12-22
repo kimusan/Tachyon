@@ -43,6 +43,16 @@ const
 	inDomain = (domain, base) => !!base && (domain === base || domain.endsWith('.' + base)),
 
 	/**
+	 * Whether an SPF or DMARC result passed for the sender's domain. DMARC
+	 * names the From domain itself, SPF the envelope sender's, which may be a
+	 * subdomain of it or the other way round.
+	 */
+	authPassed = (results, domain, exact) => results.some(([status, id]) => {
+		id = (id || '').toLowerCase().replace(/^.*@/, '');
+		return 'pass' === status && (domain === id || (!exact && (inDomain(domain, id) || inDomain(id, domain))));
+	}),
+
+	/**
 	 * Whether a remote images whitelist entry covers a sender address or else an
 	 * image URL. "user@example.com" is that address, "@example.com" and
 	 * "example.com" that domain and its subdomains, "://cdn.example.com" that
@@ -619,18 +629,22 @@ export class MessageModel extends AbstractModel {
 			let entries = null;
 			if (whitelist) {
 				entries = [];
+				// +spf, +dkim and +dmarc need a pass for the sender's domain: the
+				// first result passing for any domain let a sender with a domain
+				// of its own through.
+				const from = this.from[0], email = from?.email || '',
+					domain = email.slice(email.lastIndexOf('@') + 1).toLowerCase();
 				SettingsUserStore.viewImagesWhitelist().trim().split(/[\s\r\n,;]+/g).forEach(rule => {
 					rule = rule.split('+');
 					rule[0] = rule[0].trim();
 					if (rule[0]
-					 && (!rule.includes('spf') || 'pass' === this.spf[0]?.[0])
-					 && (!rule.includes('dkim') || 'pass' === this.dkim[0]?.[0])
-					 && (!rule.includes('dmarc') || 'pass' === this.dmarc[0]?.[0])
+					 && (!rule.includes('spf') || authPassed(this.spf, domain))
+					 && (!rule.includes('dkim') || 'pass' === from?.dkimStatus)
+					 && (!rule.includes('dmarc') || authPassed(this.dmarc, domain, true))
 					) {
 						entries.push(rule[0]);
 					}
 				});
-				const email = this.from[0]?.email;
 				if (email && entries.some(entry => whitelistCovers(entry, email))) {
 					entries = null;
 				}
