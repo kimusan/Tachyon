@@ -39,7 +39,8 @@ test('senders', () => {
 		['bank.example', 'bank.example@evil.example'],
 		['bank.example', 'news@bank.example.evil.example'],
 		['@bank.example', 'news@evilbank.example'],
-		['://cdn.bank.example', 'news@cdn.bank.example']
+		['://cdn.bank.example', 'news@cdn.bank.example'],
+		['https://cdn.bank.example', 'news@cdn.bank.example']
 	]) {
 		assert.ok(!covers(entry, email), `${entry} took ${email}`);
 	}
@@ -50,12 +51,16 @@ test('image URLs', () => {
 	assert.ok(covers('://cdn.bank.example', '', '//cdn.bank.example/p.gif'));
 	assert.ok(covers('bank.example', '', 'https://img.bank.example/p.gif'));
 	assert.ok(covers('://cdn.bank.example/news', '', 'https://cdn.bank.example/news/p.gif'));
+	assert.ok(covers('https://cdn.bank.example', '', 'https://cdn.bank.example/p.gif'));
+	assert.ok(covers('http://cdn.bank.example/news', '', 'https://cdn.bank.example/news/p.gif'));
 	for (const [entry, url] of [
 		['://cdn.bank.example', 'https://cdn.bank.example.evil.example/p.gif'],
 		['://cdn.bank.example', 'https://evil.example/?://cdn.bank.example'],
 		['://cdn.bank.example', 'https://img.cdn.bank.example/p.gif'],
 		['bank.example', 'https://evilbank.example/p.gif'],
 		['://cdn.bank.example/news', 'https://cdn.bank.example/other/p.gif'],
+		['https://cdn.bank.example', 'https://cdn.bank.example.evil.example/p.gif'],
+		['https://cdn.bank.example', 'https://img.cdn.bank.example/p.gif'],
 		['news@bank.example', 'https://bank.example/p.gif']
 	]) {
 		assert.ok(!covers(entry, '', url), `${entry} took ${url}`);

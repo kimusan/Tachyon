@@ -55,8 +55,9 @@ const
 	/**
 	 * Whether a remote images whitelist entry covers a sender address or else an
 	 * image URL. "user@example.com" is that address, "@example.com" and
-	 * "example.com" that domain and its subdomains, "://cdn.example.com" that
-	 * host; a path after the host narrows it to the URLs under it. They were
+	 * "example.com" that domain and its subdomains, "://cdn.example.com" (or
+	 * with http or https in front) that host; a path after the host narrows it
+	 * to the URLs under it. They were
 	 * matched anywhere in the address or URL, so "://cdn.example.com" also took
 	 * https://cdn.example.com.evil.example/ and "example.com" took
 	 * bob@example.com.evil.example.
@@ -76,8 +77,9 @@ const
 		} catch {
 			return false;
 		}
-		const exact = entry.startsWith('://'),
-			hostPath = exact ? entry.slice(3) : entry,
+		const scheme = entry.match(/^(?:https?)?:\/\//),
+			exact = !!scheme,
+			hostPath = exact ? entry.slice(scheme[0].length) : entry,
 			slash = hostPath.includes('/') ? hostPath.indexOf('/') : hostPath.length,
 			host = hostPath.slice(0, slash);
 		return !entry.includes('@')
