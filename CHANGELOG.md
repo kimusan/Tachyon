@@ -1,4 +1,10 @@
-## 4.9.0 - unreleased
+## 4.9.0 - 2026-12-24
+
+Glædelig jul! In Denmark the presents are opened on the evening of the 24th, so here is ours. 4.9.0 spent most of December on @Alphix's desk, and @Alphix reads code the way other people read crime novels: a stack of pull requests and 38 security entries later, Tachyon checks the certificate of every server it fetches from over HTTPS, no longer ships the private key of an S/MIME CA in its code tree (yes, really), keeps the Docker image's php-fpm away from the other containers on the network, and notices when the web server hands the data folder to anyone who asks. Update soon.
+
+Read "Before you update" first. It has 23 entries, because a lot of code that used to take things on trust now asks for proof, and some setups will notice: self-signed certificates on panels and identity providers, whitelist entries that matched half an address, Docker behind a reverse proxy without `TRUSTED_PROXIES`.
+
+There are presents with no CVE attached too. Unread mail can get a light background, a double-click no longer has to throw you into fullscreen, and the message view counts the tracking pixels it blocked, a sobering number for some newsletters. The simple filter script converts to an advanced one and back, and the calendar no longer freezes on repeat rules that walk to the year 9999, which is longer than even the Christmas leftovers last.
 
 ### Before you update
 - **Outgoing HTTPS checks certificates.** The image proxy, avatars, HIBP, keyservers, reCAPTCHA, DeepL, phishing-guard, the Hestia and cPanel password drivers and the OAuth2 token exchange now refuse a server whose certificate no trusted CA vouches for. A panel or identity provider with a self-signed or private-CA certificate needs `[ssl] cafile` pointing at its CA or certificate. `[ssl] verify_certificate = Off` still works, but turns checking off for IMAP, SMTP and Sieve too
