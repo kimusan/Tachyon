@@ -72,6 +72,12 @@ const parsed = {
 		new CSSStyleRule('.a', [
 			['background-image', 'image-set(url("data:image/gif,x") 1x, url("https://t.example/b.png") 2x)']])
 	],
+	// The longhands of a shorthand with a var() read "", the cssText of the
+	// browser writes the shorthand out, fallback url() and all
+	'.v{background:var(--n, url(https://t.example/v.png)) red;color:blue} .w{margin:var(--m, 4px)}': () => [
+		new CSSStyleRule('.v', [['color', 'blue'], ['background-image', ''], ['background-color', '']]),
+		new CSSStyleRule('.w', [['margin-top', ''], ['margin-right', ''], ['margin-bottom', ''], ['margin-left', '']])
+	],
 	[ordinary]: () => [
 		new CSSStyleRule('body', [['margin', '0px']]),
 		new CSSStyleRule('html .x, p.y > a:is(b, c)[title="a,b"]', [['color', 'red'],
@@ -144,4 +150,9 @@ test('inline images and ordinary declarations stay', () => {
 test('selector lists split at their own commas only', () => {
 	assert.deepStrictEqual(h.cssSelectors('a, b:is(c, d) > e[title="f,g"], h[title=\'i)\'], j\\,k'),
 		['a', 'b:is(c, d) > e[title="f,g"]', "h[title='i)']", 'j\\,k']);
+});
+
+test('declarations with a var() are dropped', () => {
+	assert.strictEqual(out('.v{background:var(--n, url(https://t.example/v.png)) red;color:blue} .w{margin:var(--m, 4px)}'),
+		'#ns .mail-body .msg-v {\ncolor: blue;}\n');
 });

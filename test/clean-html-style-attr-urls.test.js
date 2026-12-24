@@ -19,6 +19,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'dev/Common/Html.js'), '
 const start = html.indexOf('\t\t\t// Only the three properties below');
 const end = html.indexOf("//\t\t\t\toStyle.removeProperty('background-image');", start);
 const loads = html.match(/^\tcssLoads = [\s\S]*?,$/m);
+const pending = html.match(/^\tcssPending = .*,$/m);
 
 const kebab = name => name.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
 const style = declarations => {
@@ -37,9 +38,10 @@ const style = declarations => {
 
 const clean = (declarations, skipStyle = false) => {
 	const oStyle = style(declarations), result = {};
-	const urls = start === -1 || end === -1 || !loads ? null : new Function(
+	const urls = start === -1 || end === -1 || !loads || !pending ? null : new Function(
 		'oStyle', 'skipStyle', 'result', 'name', 'findAttachmentByCid', 'SettingsUserStore',
 		`const httpre = /^(https?:)?\\/\\//i, ${loads[0].trim().replace(/,$/, ';')}`
+		+ ` const ${pending[0].trim().replace(/,$/, ';')}`
 		+ html.slice(start, end) + ' return { urls_remote, urls_broken }; } return {};'
 	)(oStyle, skipStyle, result, 'IMG', () => null, {});
 	assert.ok(urls, 'no style attribute handling found in dev/Common/Html.js');
@@ -71,4 +73,15 @@ test('inline images stay', () => {
 test('a hidden tracking pixel keeps no url()', () => {
 	const r = clean({ 'background-image': 'url("https://t.example/p.gif")', display: 'none' }, true);
 	assert.deepStrictEqual(r.kept, { display: 'none' });
+});
+
+// A var() fallback is never checked: the longhands of a shorthand that uses
+// one read "" in the browser, while cssText writes out the whole shorthand
+test('a var() fallback does not get past the check', () => {
+	for (const skipStyle of [false, true]) {
+		const r = clean({ 'background-image': '', 'background-color': '', 'border-color': 'var(--b, red)', color: 'green' },
+			skipStyle);
+		assert.deepStrictEqual(r.kept, { color: 'green' });
+		assert.deepStrictEqual(r.remote, []);
+	}
 });

@@ -197,6 +197,12 @@ const
 	cssLoads = value => /\b(?:image|cross-fade|element|src)\s*\(/i.test(value)
 		|| (value.match(/url\(/gi) || []).length !== (value.match(/url\("data:image\//gi) || []).length,
 
+	// A var() is never replaced, the message's custom properties are dropped,
+	// so its fallback applies, and that fallback is not checked: the longhands
+	// of a shorthand that uses one read "" while cssText writes out the whole
+	// shorthand, url() and all. Removing those longhands removes the shorthand.
+	cssPending = value => !value || /\bvar\s*\(/i.test(value),
+
 	// The selectors of a list, split at the commas outside brackets and strings
 	cssSelectors = text => {
 		const list = [];
@@ -268,7 +274,8 @@ const
 				style.removeProperty('white-space');
 				for (let i = style.length; i--;) {
 					const property = style[i];
-					if ('-' === property[0] || cssLoads(style.getPropertyValue(property))) {
+					const value = style.getPropertyValue(property);
+					if ('-' === property[0] || cssPending(value) || cssLoads(value)) {
 						style.removeProperty(property);
 					}
 				}
@@ -747,9 +754,9 @@ export const
 			// load without consent, a relative one through ?/ProxyExternal on this
 			// origin, so drop those outright.
 			for (let i = oStyle.length; i--;) {
-				const property = oStyle[i];
-				if ((skipStyle || !['background-image', 'list-style-image', 'content'].includes(property))
-				 && /\b(?:url|image|cross-fade|element|src)\s*\(/i.test(oStyle.getPropertyValue(property))) {
+				const property = oStyle[i], value = oStyle.getPropertyValue(property);
+				if (cssPending(value) || ((skipStyle || !['background-image', 'list-style-image', 'content'].includes(property))
+				 && /\b(?:url|image|cross-fade|element|src)\s*\(/i.test(value))) {
 					oStyle.removeProperty(property);
 				}
 			}
