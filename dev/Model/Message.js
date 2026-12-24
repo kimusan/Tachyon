@@ -40,6 +40,51 @@ const
 		}
 	},
 
+	inDomain = (domain, base) => !!base && (domain === base || domain.endsWith('.' + base)),
+
+	/**
+	 * Whether an SPF or DMARC result passed for the sender's domain. DMARC
+	 * names the From domain itself, SPF the envelope sender's, which may be a
+	 * subdomain of it or the other way round.
+	 */
+	authPassed = (results, domain, exact) => results.some(([status, id]) => {
+		id = (id || '').toLowerCase().replace(/^.*@/, '');
+		return 'pass' === status && (domain === id || (!exact && (inDomain(domain, id) || inDomain(id, domain))));
+	}),
+
+	/**
+	 * Whether a remote images whitelist entry covers a sender address or else an
+	 * image URL. "user@example.com" is that address, "@example.com" and
+	 * "example.com" that domain and its subdomains, "://cdn.example.com" that
+	 * host; a path after the host narrows it to the URLs under it. They were
+	 * matched anywhere in the address or URL, so "://cdn.example.com" also took
+	 * https://cdn.example.com.evil.example/ and "example.com" took
+	 * bob@example.com.evil.example.
+	 */
+	whitelistCovers = (entry, email, src) => {
+		entry = entry.toLowerCase();
+		if (email) {
+			email = email.toLowerCase();
+			const domain = email.slice(email.lastIndexOf('@') + 1);
+			return entry.includes('@')
+				? (entry.startsWith('@') ? inDomain(domain, entry.slice(1)) : email === entry)
+				: !/[:/]/.test(entry) && inDomain(domain, entry);
+		}
+		let url;
+		try {
+			url = new URL(src, location.href);
+		} catch {
+			return false;
+		}
+		const exact = entry.startsWith('://'),
+			hostPath = exact ? entry.slice(3) : entry,
+			slash = hostPath.includes('/') ? hostPath.indexOf('/') : hostPath.length,
+			host = hostPath.slice(0, slash);
+		return !entry.includes('@')
+			&& (exact ? url.host === host : inDomain(url.hostname, host))
+			&& url.pathname.toLowerCase().startsWith(hostPath.slice(slash));
+	},
+
 	PreviewHTML = `<html>
 <head>
 	<meta charset="utf-8">
@@ -545,7 +590,9 @@ export class MessageModel extends AbstractModel {
 			prop = property => style.getPropertyValue(property);
 		let attachments = '';
 		this.attachments.forEach(attachment => {
-			attachments += `<a href="${attachment.linkDownload()}">${attachment.fileName}</a>`;
+			// A part of a message parsed here (an attached message, PGP/MIME or
+			// S/MIME) keeps the file name its sender wrote
+			attachments += `<a href="${encodeHtml(attachment.linkDownload())}">${encodeHtml(attachment.fileName)}</a>`;
 		});
 		sdoc.write(PreviewHTML
 			.replace('<title>', '<title>'+subject)
@@ -578,33 +625,35 @@ export class MessageModel extends AbstractModel {
 		return self;
 	}*/
 
-	showExternalImages(regex) {
+	showExternalImages(whitelist) {
 		const body = this.body;
 		if (body && this.hasImages()) {
-			if (regex) {
-				regex = [];
+			let entries = null;
+			if (whitelist) {
+				entries = [];
+				// +spf, +dkim and +dmarc need a pass for the sender's domain: the
+				// first result passing for any domain let a sender with a domain
+				// of its own through.
+				const from = this.from[0], email = from?.email || '',
+					domain = email.slice(email.lastIndexOf('@') + 1).toLowerCase();
 				SettingsUserStore.viewImagesWhitelist().trim().split(/[\s\r\n,;]+/g).forEach(rule => {
 					rule = rule.split('+');
 					rule[0] = rule[0].trim();
 					if (rule[0]
-					 && (!rule.includes('spf') || 'pass' === this.spf[0]?.[0])
-					 && (!rule.includes('dkim') || 'pass' === this.dkim[0]?.[0])
-					 && (!rule.includes('dmarc') || 'pass' === this.dmarc[0]?.[0])
+					 && (!rule.includes('spf') || authPassed(this.spf, domain))
+					 && (!rule.includes('dkim') || 'pass' === from?.dkimStatus)
+					 && (!rule.includes('dmarc') || authPassed(this.dmarc, domain, true))
 					) {
-						regex.push(rule[0].replace(/[/\-\\^$*+?.()|[\]{}]/g, '\\$&'));
+						entries.push(rule[0]);
 					}
 				});
-				regex = regex.join('|').replace(/\|+/g, '|');
-				if (regex) {
-					regex = new RegExp(regex);
-					if (this.from[0]?.email.match(regex)) {
-						regex = null;
-					}
+				if (email && entries.some(entry => whitelistCovers(entry, email))) {
+					entries = null;
 				}
 			}
 			let hasImages = false,
 				isValid = src => {
-					if (null == regex || (regex && src.match(regex))) {
+					if (null == entries || entries.some(entry => whitelistCovers(entry, '', src))) {
 						return true;
 					}
 					hasImages = true;
