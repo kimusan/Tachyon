@@ -756,8 +756,11 @@ export class MailMessageList extends AbstractViewRight {
 				// and it opened the thread or went fullscreen
 				let msg = eqs(event, '.checkboxMessage') ? null : ko.dataFor(eqs(event, '.messageListItem'));
 				if (msg) {
+					// With a message ticked, a click opens no message, so fullscreen
+					// showed an empty message view: a black screen without the preview pane
 					msg.threadsLen() ? this.gotoThread(msg)
-						: SettingsUserStore.messageDblclickFullscreen() && toggleFullscreen();
+						: SettingsUserStore.messageDblclickFullscreen() && !MessagelistUserStore.hasChecked()
+							&& toggleFullscreen();
 				}
 			}
 		});

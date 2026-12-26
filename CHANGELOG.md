@@ -1,3 +1,8 @@
+## 4.9.1 - unreleased
+
+### Fixed
+- Without the preview pane, double-clicking a message while another was ticked went fullscreen on an empty message view, a black screen. A double-click with messages ticked no longer goes fullscreen. Reported by @GodfreyJH (#282)
+
 ## 4.9.0 - 2026-12-24
 
 Glædelig jul! In Denmark the presents are opened on the evening of the 24th, so here is ours. 4.9.0 spent most of December on @Alphix's desk, and @Alphix reads code the way other people read crime novels: a stack of pull requests and 38 security entries later, Tachyon checks the certificate of every server it fetches from over HTTPS, no longer ships the private key of an S/MIME CA in its code tree (yes, really), keeps the Docker image's php-fpm away from the other containers on the network, and notices when the web server hands the data folder to anyone who asks. Update soon.
