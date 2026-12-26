@@ -795,7 +795,8 @@ class ActionsAdmin extends Actions
 		$oConfig = $oActions->Config();
 		$aResult['Admin'] = [
 			'host' => '' !== $oConfig->Get('admin_panel', 'host', ''),
-			'path' => $oConfig->Get('admin_panel', 'key', '') ?: 'admin',
+			// No admin_panel.key: this answers anyone, before any login, and the
+			// key is what hides the admin panel. The client takes it from its URL.
 			'allowed' => (bool)$oConfig->Get('security', 'allow_admin_panel', true)
 		];
 
