@@ -154,7 +154,17 @@ trait UserAuth
 				throw new ClientException(Notifications::InvalidInputArgument);
 			}
 
-			$oDomain = $this->DomainProvider()->getByEmailAddress($aCredentials['email']);
+			try {
+				$oDomain = $this->DomainProvider()->getByEmailAddress($aCredentials['email']);
+			} catch (ClientException $oException) {
+				if (Notifications::AccountNotAllowed !== $oException->getCode()) {
+					throw $oException;
+				}
+				// Answered like a wrong password: its own code, sent before any
+				// password check, told anyone which addresses the whitelist holds
+				$this->logWrite($oException->getAdditionalMessage(), \LOG_NOTICE, 'LOGIN');
+				throw new ClientException(Notifications::AuthError);
+			}
 
 			// Keep only an SMTP user a plugin mapped. The one the domain's settings give is
 			// worked out again on every send, so a change to "Use short login" reaches an
