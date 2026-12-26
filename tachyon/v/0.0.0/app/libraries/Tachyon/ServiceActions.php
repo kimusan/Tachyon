@@ -92,7 +92,16 @@ class ServiceActions
 				throw new Exceptions\ClientException(Notifications::InvalidInputArgument, null, 'Action unknown');
 			}
 
-			if ('Logout' !== $sAction) {
+			if ('Logout' === $sAction) {
+				// Logout skips the token comparison, so that a session whose token
+				// no longer matches can still end (SnappyMail #1706). It still needs
+				// the header, which the client always sends: without it a mere
+				// same-origin GET, such as an image or a style sheet in a message,
+				// logged the reader out.
+				if (!isset($_SERVER['HTTP_X_SM_TOKEN'])) {
+					throw new Exceptions\ClientException(Notifications::InvalidToken, null, 'Logout without X-SM-Token');
+				}
+			} else {
 				$token = Utils::GetCsrfToken($this->oActions instanceof ActionsAdmin);
 				if (isset($_SERVER['HTTP_X_SM_TOKEN'])) {
 					if ($_SERVER['HTTP_X_SM_TOKEN'] !== $token) {

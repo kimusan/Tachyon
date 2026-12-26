@@ -41,7 +41,7 @@ trait User
 			new \Tachyon\Util\SensitiveString($this->GetActionParam('Password', ''))
 		);
 
-		empty($this->GetActionParam('signMe', 0)) || $this->SetSignMeToken($oAccount);
+		empty($this->GetActionParam('signMe', 0)) || !$this->SignMeAllowed() || $this->SetSignMeToken($oAccount);
 
 		$sLanguage = $this->GetActionParam('language', '');
 		if ($oAccount && $sLanguage) {
