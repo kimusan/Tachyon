@@ -314,7 +314,7 @@ class ActionsAdmin extends Actions
 			!$this->Config()->Get('security', 'allow_admin_panel', true) ||
 			$sLogin !== $this->Config()->Get('security', 'admin_login', '') ||
 			!$this->Config()->ValidatePassword($oPassword)
-			|| ($totp && !\Tachyon\Util\TOTP::Verify($totp, $this->GetActionParam('TOTP', ''))))
+			|| ($totp && !$this->adminTotpPasses($totp, \trim($this->GetActionParam('TOTP', '')))))
 		{
 			$this->LoggerAuthHelper(null, $sLogin, true);
 			$this->loginErrorDelay();
@@ -324,6 +324,59 @@ class ActionsAdmin extends Actions
 		$sToken = $this->setAdminAuthToken();
 
 		return $this->DefaultResponse($sToken ? $this->AppData(true) : false);
+	}
+
+	/**
+	 * The admin's TOTP code, checked like a user's in the two-factor-auth
+	 * plugin. Each 30-second window holds three valid codes, and parallel
+	 * requests got around the fault delay, so once the password was known the
+	 * code could be guessed; an accepted code also stayed valid for 90 s.
+	 * Now a code from the last accepted time step or earlier is refused, and
+	 * five failures in fifteen minutes lock the code for fifteen minutes.
+	 * Under a lock on the state file, so parallel guesses each count.
+	 */
+	private function adminTotpPasses(string $sSecret, string $sCode) : bool
+	{
+		$rFile = @\fopen(\APP_PRIVATE_DATA . 'admin-totp.json', 'c+');
+		if ($rFile && !\flock($rFile, \LOCK_EX)) {
+			\fclose($rFile);
+			$rFile = null;
+		}
+		if (!$rFile) {
+			$this->logWrite('admin TOTP: no state file, checking without lockout', \LOG_WARNING, 'Auth');
+		}
+		try {
+			$aState = $rFile ? (\json_decode((string) \stream_get_contents($rFile), true) ?: []) : [];
+			$iNow = \time();
+			if ((int) ($aState['LockedUntil'] ?? 0) > $iNow) {
+				return false;
+			}
+			$iSlice = \preg_match('/^\d{6}$/', $sCode) ? \Tachyon\Util\TOTP::MatchingSlice($sSecret, $sCode, $iNow) : null;
+			$bPassed = null !== $iSlice && $iSlice > (int) ($aState['LastSlice'] ?? 0);
+			if ($bPassed) {
+				$aState['LastSlice'] = $iSlice;
+				$aState['Failures'] = [];
+			} else {
+				$aState['Failures'] = \array_values(\array_filter((array) ($aState['Failures'] ?? []),
+					fn ($t) => (int) $t > $iNow - 900));
+				$aState['Failures'][] = $iNow;
+				if (5 <= \count($aState['Failures'])) {
+					$aState['LockedUntil'] = $iNow + 900;
+					$aState['Failures'] = [];
+				}
+			}
+			if ($rFile) {
+				\ftruncate($rFile, 0);
+				\rewind($rFile);
+				\fwrite($rFile, \json_encode($aState));
+			}
+			return $bPassed;
+		} finally {
+			if ($rFile) {
+				\flock($rFile, \LOCK_UN);
+				\fclose($rFile);
+			}
+		}
 	}
 
 	public function DoAdminLogout() : array
