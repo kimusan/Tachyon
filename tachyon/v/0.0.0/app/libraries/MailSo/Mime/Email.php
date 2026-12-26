@@ -182,7 +182,7 @@ class Email implements \JsonSerializable
 		return array(
 			'@Object' => 'Object/Email',
 			'name' => Utils::Utf8Clear($this->sDisplayName),
-			'email' => Utils::Utf8Clear($this->GetEmail(true)),
+			'email' => Utils::Utf8Clear(\Tachyon\Util\IDN::emailToDisplay($this->sEmail)),
 			'dkimStatus' => $this->sDkimStatus->value
 		);
 	}
