@@ -234,6 +234,11 @@ const
 
 	cssList = () => {
 		const css = [];
+		// The browser's cssText resolves escapes, so "\3c/style\3e" in a string
+		// or attribute selector comes back as "</style>". The <style> element is
+		// serialized raw and parsed again, where that ends the block and the rest
+		// becomes markup the cleaner never saw. "</" occurs in strings only, and
+		// "<\/" is the same string to CSS.
 		css.toString = () => css.reduce(
 			(ret, tmp) =>
 				ret + tmp.selector + ' {\n'
@@ -241,7 +246,7 @@ const
 					+ '}\n'
 			,
 			''
-		);
+		).replace(/<\//g, '<\\/');
 		/**
 		 * Prepends the namespace to every selector, to keep the rules inside the message
 		 */

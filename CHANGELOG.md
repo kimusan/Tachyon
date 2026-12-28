@@ -1,5 +1,8 @@
 ## 4.9.1 - unreleased
 
+### Security
+- **Markup out of a message's `<style>` block.** With "allow styles" on, 4.9.0 wrote a `<style>` block back the way the browser reads it, with escapes resolved, so `"\3c/style\3e"` in a string came back as `</style>`. That ended the block when the message was shown, and the markup after it skipped the cleaning: images that load without asking, forms, and styles over the whole webmail. Scripts stay blocked by the Content Security Policy. 4.8.3 and earlier are not affected. Reported by @ZaphodB
+
 ### Fixed
 - Without the preview pane, double-clicking a message while another was ticked went fullscreen on an empty message view, a black screen. A double-click with messages ticked no longer goes fullscreen. Reported by @GodfreyJH (#282)
 

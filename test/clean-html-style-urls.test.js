@@ -78,6 +78,13 @@ const parsed = {
 		new CSSStyleRule('.v', [['color', 'blue'], ['background-image', ''], ['background-color', '']]),
 		new CSSStyleRule('.w', [['margin-top', ''], ['margin-right', ''], ['margin-bottom', ''], ['margin-left', '']])
 	],
+	// Escapes are resolved in cssText and selectorText
+	['.x{content:"\\3c/style\\3e\\3cimg src=x\\3e"} a[title="\\3c/STYLE\\3e"]{color:red}'
+		+ ' @media (width < 600px){.y{color:blue}}']: () => [
+		new CSSStyleRule('.x', [['content', '"</style><img src=x>"']]),
+		new CSSStyleRule('a[title="</STYLE>"]', [['color', 'red']]),
+		new CSSMediaRule('(width < 600px)', [new CSSStyleRule('.y', [['color', 'blue']])])
+	],
 	[ordinary]: () => [
 		new CSSStyleRule('body', [['margin', '0px']]),
 		new CSSStyleRule('html .x, p.y > a:is(b, c)[title="a,b"]', [['color', 'red'],
@@ -155,4 +162,14 @@ test('selector lists split at their own commas only', () => {
 test('declarations with a var() are dropped', () => {
 	assert.strictEqual(out('.v{background:var(--n, url(https://t.example/v.png)) red;color:blue} .w{margin:var(--m, 4px)}'),
 		'#ns .mail-body .msg-v {\ncolor: blue;}\n');
+});
+
+// The <style> element is serialized raw and parsed again
+test('no "</" gets out of the style block', () => {
+	const css = out('.x{content:"\\3c/style\\3e\\3cimg src=x\\3e"} a[title="\\3c/STYLE\\3e"]{color:red}'
+		+ ' @media (width < 600px){.y{color:blue}}');
+	assert.ok(!css.includes('</'), css);
+	assert.ok(css.includes('content: "<\\/style><img src=x>";'), css);
+	assert.ok(css.includes('a[title="<\\/STYLE>"]'), css);
+	assert.ok(css.includes('@media (width < 600px)'), 'a media range query lost its "<"');
 });
