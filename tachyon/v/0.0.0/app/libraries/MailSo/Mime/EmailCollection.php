@@ -62,97 +62,55 @@ class EmailCollection extends \MailSo\Base\Collection
 		return $this->ToString();
 	}
 
+	/**
+	 * Splits an address list at the commas (and, for typed input, semicolons)
+	 * that separate mailboxes. Per RFC 5322 a comma inside a quoted-string, a
+	 * comment or an angle-addr is text, and a backslash escapes the character
+	 * after it in quoted-strings and comments.
+	 */
 	private function parseEmailAddresses(string $sRawEmails) : void
 	{
-//		$sRawEmails = \MailSo\Base\Utils::Trim($sRawEmails);
-		$sRawEmails = \trim($sRawEmails);
-
-		$sWorkingRecipientsLen = \strlen($sRawEmails);
-		if (!$sWorkingRecipientsLen) {
-			return;
-		}
-
-		$iEmailStartPos = 0;
-		$iEmailEndPos = 0;
-
-		$bIsInQuotes = false;
-		$sChQuote = '"';
-		$bIsInAngleBrackets = false;
-		$bIsInBrackets = false;
-
-		$iCurrentPos = 0;
-
-		while ($iCurrentPos < $sWorkingRecipientsLen) {
-			switch ($sRawEmails[$iCurrentPos])
-			{
-				case '\'':
-				case '"':
-					if (!$bIsInQuotes) {
-						$sChQuote = $sRawEmails[$iCurrentPos];
-						$bIsInQuotes = true;
-					} else if ($sChQuote == $sRawEmails[$iCurrentPos]) {
-						$bIsInQuotes = false;
-					}
-					break;
-
-				case '<':
-					if (!$bIsInAngleBrackets) {
-						$bIsInAngleBrackets = true;
-						if ($bIsInQuotes) {
-							$bIsInQuotes = false;
-						}
-					}
-					break;
-
-				case '>':
-					if ($bIsInAngleBrackets) {
-						$bIsInAngleBrackets = false;
-					}
-					break;
-
-				case '(':
-					if (!$bIsInBrackets) {
-						$bIsInBrackets = true;
-					}
-					break;
-
-				case ')':
-					if ($bIsInBrackets) {
-						$bIsInBrackets = false;
-					}
-					break;
-
-				case ',':
-				case ';':
-					if (!$bIsInAngleBrackets && !$bIsInBrackets && !$bIsInQuotes) {
-						$iEmailEndPos = $iCurrentPos;
-
-						try
-						{
-							$this->append(
-								Email::Parse(\substr($sRawEmails, $iEmailStartPos, $iEmailEndPos - $iEmailStartPos))
-							);
-
-							$iEmailStartPos = $iCurrentPos + 1;
-						}
-						catch (\Throwable $oException)
-						{
-						}
-					}
-					break;
+		$iLen = \strlen($sRawEmails);
+		$iStart = 0;
+		$bInQuotes = false;
+		$bInAngle = false;
+		$iCommentDepth = 0;
+		for ($i = 0; $i < $iLen; ++$i) {
+			$sChar = $sRawEmails[$i];
+			if ('\\' === $sChar && ($bInQuotes || $iCommentDepth)) {
+				++$i;
+			} else if ($bInQuotes) {
+				$bInQuotes = '"' !== $sChar;
+			} else if ('"' === $sChar) {
+				$bInQuotes = true;
+			} else if ($iCommentDepth) {
+				if ('(' === $sChar) {
+					++$iCommentDepth;
+				} else if (')' === $sChar) {
+					--$iCommentDepth;
+				}
+			} else if ($bInAngle) {
+				$bInAngle = '>' !== $sChar;
+			} else if ('(' === $sChar) {
+				$iCommentDepth = 1;
+			} else if ('<' === $sChar) {
+				$bInAngle = true;
+			} else if (',' === $sChar || ';' === $sChar) {
+				$this->appendParsed(\substr($sRawEmails, $iStart, $i - $iStart));
+				$iStart = $i + 1;
 			}
-
-			++$iCurrentPos;
 		}
+		// An unclosed quote, comment or angle-addr runs to the end.
+		$this->appendParsed(\substr($sRawEmails, $iStart));
+	}
 
-		if ($iEmailStartPos < $iCurrentPos) {
-			try
-			{
-				$this->append(
-					Email::Parse(\substr($sRawEmails, $iEmailStartPos, $iCurrentPos - $iEmailStartPos))
-				);
+	private function appendParsed(string $sEmail) : void
+	{
+		if (\strlen(\trim($sEmail))) {
+			try {
+				$this->append(Email::Parse($sEmail));
+			} catch (\Throwable $oException) {
 			}
-			catch (\Throwable $oException) {}
 		}
 	}
 

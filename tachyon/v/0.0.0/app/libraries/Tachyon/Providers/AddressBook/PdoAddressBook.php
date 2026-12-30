@@ -1107,15 +1107,16 @@ class PdoAddressBook
 	 * nothing. It now selects the same columns GetContactByID does.
 	 *
 	 * Matching is on the EMAIL property rather than a LIKE over the whole jCard
-	 * blob, which also matched an address that merely appeared in a note.
+	 * blob, which also matched an address that merely appeared in a note. It is
+	 * exact: a LIKE '%address%' also gave ceo@example.co the contact (and photo)
+	 * of ceo@example.com.
 	 */
 	public function GetContactByEmail(string $sEmail) : ?Contact
 	{
-		if (1 > $this->iUserID || !\strlen(\trim($sEmail))) {
+		$sEmail = \trim($sEmail);
+		if (1 > $this->iUserID || !\strlen($sEmail)) {
 			return null;
 		}
-
-		$sLowerSearch = $this->specialConvertSearchValueLower($sEmail);
 
 		$sSql = 'SELECT
 			c.id_contact,
@@ -1130,22 +1131,16 @@ class PdoAddressBook
 		 AND EXISTS (SELECT 1 FROM rainloop_ab_properties AS pe
 			WHERE pe.id_contact = c.id_contact AND pe.id_user = :id_user
 			 AND pe.prop_type = :email_type
-			 AND (pe.prop_value LIKE :search ESCAPE \'=\''
-			 . (\strlen($sLowerSearch)
-				? ' OR (pe.prop_value_lower <> \'\' AND pe.prop_value_lower LIKE :search_lower ESCAPE \'=\')'
-				: '')
-			 . '))
+			 AND (pe.prop_value = :email OR pe.prop_value_lower = :email_lower))
 		LIMIT 1';
 
 		$aParams = array(
 			':id_user' => array($this->iUserID, \PDO::PARAM_INT),
 			':prop_type' => array(PropertyType::JCARD, \PDO::PARAM_INT),
 			':email_type' => array(PropertyType::EMAIl, \PDO::PARAM_INT),
-			':search' => array($this->specialConvertSearchValue($sEmail, '='), \PDO::PARAM_STR)
+			':email' => array($sEmail, \PDO::PARAM_STR),
+			':email_lower' => array(\mb_strtolower($sEmail, 'UTF-8'), \PDO::PARAM_STR)
 		);
-		if (\strlen($sLowerSearch)) {
-			$aParams[':search_lower'] = array($sLowerSearch, \PDO::PARAM_STR);
-		}
 
 		$aContacts = $this->getContactsFromPDO(
 			$this->prepareAndExecute($sSql, $aParams)
