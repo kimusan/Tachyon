@@ -51,9 +51,10 @@
 		"ALERT_WARNING": "ATTENTION !",
 		"HTML_ALERT_WEAK_PASSWORD": "Vous utilisez le mot de passe administrateur par défaut.\n<br>\nPour des raisons de sécurité, veuillez\n<strong><a href=\"#/security\">changer le mot de passe </a></strong>\ndès maintenant.",
 		"LABEL_MESSAGES_PER_PAGE": "Messages par page",
-		"HINT_MESSAGES_PER_PAGE": "Valeur par défaut pour un utilisateur n'ayant pas fait son propre choix.",
-		"LABEL_MESSAGES_PER_PAGE_MAX": "Limite de messages par page",
-		"HINT_MESSAGES_PER_PAGE_MAX": "Valeur maximale pouvant être choisie par l'utilisateur. Toute valeur par défaut supérieure à ce seuil est ramenée à celui-ci."
+		"HINT_MESSAGES_PER_PAGE": "Valeur par défaut pour les utilisateurs qui n'ont pas fait leur propre choix.",
+		"LABEL_MESSAGES_PER_PAGE_MAX": "Limite du nombre de messages par page",
+		"HINT_MESSAGES_PER_PAGE_MAX": "Le nombre maximal qu'un utilisateur peut choisir. Une valeur par défaut supérieure sera ramenée à ce maximum.",
+		"LABEL_THEME_ACCENT": "Couleur"
 	},
 	"TAB_LOGIN": {
 		"LEGEND_LOGIN_SCREEN": "Écran de connexion",
@@ -136,7 +137,7 @@
 		"LABEL_ALLOW_SELF_SIGNED": "Autoriser les certificats auto-signés"
 	},
 	"TAB_PACKAGES": {
-		"LABEL_ENABLE_PLUGINS": "Activer les plugins",
+		"LABEL_ENABLE_PLUGINS": "Activer les extensions",
 		"LEGEND_AVAILABLE_FOR_UPDATE": "Disponible pour la mise à jour",
 		"LEGEND_AVAILABLE_FOR_INSTALLATION": "Disponible pour l'installation",
 		"LEGEND_INSTALLED_PACKAGES": "Extensions installées",
@@ -154,14 +155,14 @@
 		"LABEL_UPDATING": "Mise à jour",
 		"LABEL_CHECKING": "Vérification des mises à jour",
 		"BUTTON_RELEASES": "Versions",
-		"LEGEND_CLEANUP": "Old versions",
+		"LEGEND_CLEANUP": "Anciennes versions",
 		"HINT_CLEANUP": "Chaque mise à jour est installée à côté de la précédente, qui n'est jamais supprimée. Il n'est pas possible de choisir la version en cours d'exécution. Les répertoires issus d'une installation antérieure de RainLoop ou de SnappyMail sont également listés.",
 		"LABEL_CLEANUP_PRODUCT": "Application",
 		"LABEL_CLEANUP_VERSION": "Version",
 		"LABEL_CLEANUP_SIZE": "Taille",
 		"LABEL_CLEANUP_RUNNING": "(en cours d'exécution)",
-		"BUTTON_CLEANUP": "Supprimer la sélection et libérer",
-		"CONFIRM_DELETE_VERSIONS": "Supprimer %COUNT% ancienne(s) version(s) ? Cette action est irréversible.",
+		"BUTTON_CLEANUP": "Supprimer et libérer la sélection",
+		"CONFIRM_DELETE_VERSIONS": "Supprimer %COUNT% ancienne(s) version(s) ? Cette action est irréversible.",
 		"ERROR_DELETE_VERSIONS": "Impossible de supprimer les versions sélectionnées.",
 		"LABEL_CLEANUP_SCANNING": "Taille des versions installées",
 		"LABEL_CLEANUP_DELETING": "Suppression de %CURRENT% sur %COUNT%",

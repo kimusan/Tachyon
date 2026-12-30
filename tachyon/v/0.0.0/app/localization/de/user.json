@@ -608,7 +608,8 @@
 		"LIST_SHOW_EMAIL": "Absenderadresse neben dem Namen anzeigen",
 		"LIST_SHOW_AUTH": "SPF-, DKIM- und DMARC-Ergebnisse anzeigen",
 		"LIST_SHOW_SPAM": "Spam-Bewertung anzeigen",
-		"LIST_HIGHLIGHT_UNREAD": "Ungelesene Nachrichten hell hinterlegen"
+		"LIST_HIGHLIGHT_UNREAD": "Ungelesene Nachrichten hell hinterlegen",
+		"MESSAGE_DBLCLICK_FULLSCREEN": "Doppelklicken Sie auf eine Nachricht, um sie im Vollbildmodus anzuzeigen"
 	},
 	"SETTINGS_CONTACTS": {
 		"LABEL_CONTACTS_AUTOSAVE": "Empfänger automatisch zu Ihrem Adressbuch hinzuzufügen",
