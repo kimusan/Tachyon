@@ -5,8 +5,8 @@ class NextcloudPlugin extends \Tachyon\Plugins\AbstractPlugin
 	const
 		NAME = 'Nextcloud',
 		// Keep upstream metadata if you prefer; this is not functional.
-		VERSION = '2.42.0',
-		RELEASE  = '2026-11-05',
+		VERSION = '2.42.1',
+		RELEASE  = '2026-12-30',
 		CATEGORY = 'Integrations',
 		DESCRIPTION = 'Integrate with Nextcloud v20+',
 		REQUIRED = '4.5.0';
@@ -324,15 +324,25 @@ class NextcloudPlugin extends \Tachyon\Plugins\AbstractPlugin
 				}
 				if ($bSave) {
 					$oActions = \Tachyon\Api::Actions();
-					$oActions->setContactsSyncData(
-						$oActions->getAccountFromToken(),
-						array(
-							'Mode' => $aResult['ContactsSync']['Mode'],
-							'User' => $aResult['ContactsSync']['User'],
-							'Password' => $aResult['ContactsSync']['Password'],
-							'Url' => $aResult['ContactsSync']['Url']
-						)
-					);
+					try {
+						$oActions->setContactsSyncData(
+							$oActions->getAccountFromToken(),
+							array(
+								'Mode' => $aResult['ContactsSync']['Mode'],
+								'User' => $aResult['ContactsSync']['User'],
+								'Password' => $aResult['ContactsSync']['Password'],
+								'Url' => $aResult['ContactsSync']['Url']
+							)
+						);
+					} catch (\Tachyon\Exceptions\ClientException $e) {
+						// The CryptKey is still sealed with an earlier password, which
+						// is asked for when something needs the key. Saving here threw
+						// at every login and page load, so Tachyon never opened (#289)
+						if (\Tachyon\Notifications::CryptKeyError !== $e->getCode()) {
+							throw $e;
+						}
+						\Tachyon\Util\Log::notice('Nextcloud', 'Contacts sync not saved while the CryptKey is locked');
+					}
 				}
 			}
 		}

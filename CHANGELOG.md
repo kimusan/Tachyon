@@ -4,6 +4,7 @@
 - **Markup out of a message's `<style>` block.** With "allow styles" on, 4.9.0 wrote a `<style>` block back the way the browser reads it, with escapes resolved, so `"\3c/style\3e"` in a string came back as `</style>`. That ended the block when the message was shown, and the markup after it skipped the cleaning: images that load without asking, forms, and styles over the whole webmail. Scripts stay blocked by the Content Security Policy. 4.8.3 and earlier are not affected. Reported by @ZaphodB
 
 ### Fixed
+- Nextcloud: a user whose Tachyon CryptKey was still sealed with an earlier password, after a password change for one, could not get in. The Nextcloud plugin saved the contacts sync settings at every page load, which needs the key, so the login failed with "CryptKeyError", asking for the old password failed with "Token mismatch", and the page then failed with error 500. The settings are no longer saved while the key is locked. nextcloud 2.42.1. Reported by @lvarnava (#289)
 - Without the preview pane, double-clicking a message while another was ticked went fullscreen on an empty message view, a black screen. A double-click with messages ticked no longer goes fullscreen. Reported by @GodfreyJH (#282)
 
 ## 4.9.0 - 2026-12-24
