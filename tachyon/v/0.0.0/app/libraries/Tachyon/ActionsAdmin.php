@@ -19,10 +19,21 @@ class ActionsAdmin extends Actions
 		return $this->TrueResponse();
 	}
 
+	/**
+	 * The admin credentials, changed only through AdminPasswordUpdate, which
+	 * asks for the current password and proves a new TOTP secret. The raw
+	 * config writer took them as any other key, so a stolen admin session could
+	 * set its own password and keep the panel for good.
+	 */
+	private const ADMIN_CREDENTIALS = ['admin_login', 'admin_password', 'admin_totp'];
+
 	public function DoAdminSettingsGet() : array
 	{
 		$aConfig = $this->Config()->jsonSerialize();
 		unset($aConfig['version']);
+		foreach (self::ADMIN_CREDENTIALS as $sKey) {
+			unset($aConfig['security'][$sKey]);
+		}
 		$aConfig['logs']['time_zone'][1] = '';
 		$aConfig['logs']['time_zone'][2] = \DateTimeZone::listIdentifiers();
 		$aConfig['login']['sign_me_auto'][2] = ['DefaultOff','DefaultOn','Unused'];
@@ -35,7 +46,9 @@ class ActionsAdmin extends Actions
 		$oConfig = $this->Config();
 		foreach ($this->GetActionParam('config', []) as $sSection => $aItems) {
 			foreach ($aItems as $sKey => $mValue) {
-				$oConfig->Set($sSection, $sKey, $mValue);
+				if ('security' !== $sSection || !\in_array($sKey, self::ADMIN_CREDENTIALS, true)) {
+					$oConfig->Set($sSection, $sKey, $mValue);
+				}
 			}
 		}
 		return $this->DefaultResponse($oConfig->Save());
@@ -314,7 +327,7 @@ class ActionsAdmin extends Actions
 			!$this->Config()->Get('security', 'allow_admin_panel', true) ||
 			$sLogin !== $this->Config()->Get('security', 'admin_login', '') ||
 			!$this->Config()->ValidatePassword($oPassword)
-			|| ($totp && !\Tachyon\Util\TOTP::Verify($totp, $this->GetActionParam('TOTP', ''))))
+			|| ($totp && !$this->adminTotpPasses($totp, \trim($this->GetActionParam('TOTP', '')))))
 		{
 			$this->LoggerAuthHelper(null, $sLogin, true);
 			$this->loginErrorDelay();
@@ -324,6 +337,59 @@ class ActionsAdmin extends Actions
 		$sToken = $this->setAdminAuthToken();
 
 		return $this->DefaultResponse($sToken ? $this->AppData(true) : false);
+	}
+
+	/**
+	 * The admin's TOTP code, checked like a user's in the two-factor-auth
+	 * plugin. Each 30-second window holds three valid codes, and parallel
+	 * requests got around the fault delay, so once the password was known the
+	 * code could be guessed; an accepted code also stayed valid for 90 s.
+	 * Now a code from the last accepted time step or earlier is refused, and
+	 * five failures in fifteen minutes lock the code for fifteen minutes.
+	 * Under a lock on the state file, so parallel guesses each count.
+	 */
+	private function adminTotpPasses(string $sSecret, string $sCode) : bool
+	{
+		$rFile = @\fopen(\APP_PRIVATE_DATA . 'admin-totp.json', 'c+');
+		if ($rFile && !\flock($rFile, \LOCK_EX)) {
+			\fclose($rFile);
+			$rFile = null;
+		}
+		if (!$rFile) {
+			$this->logWrite('admin TOTP: no state file, checking without lockout', \LOG_WARNING, 'Auth');
+		}
+		try {
+			$aState = $rFile ? (\json_decode((string) \stream_get_contents($rFile), true) ?: []) : [];
+			$iNow = \time();
+			if ((int) ($aState['LockedUntil'] ?? 0) > $iNow) {
+				return false;
+			}
+			$iSlice = \preg_match('/^\d{6}$/', $sCode) ? \Tachyon\Util\TOTP::MatchingSlice($sSecret, $sCode, $iNow) : null;
+			$bPassed = null !== $iSlice && $iSlice > (int) ($aState['LastSlice'] ?? 0);
+			if ($bPassed) {
+				$aState['LastSlice'] = $iSlice;
+				$aState['Failures'] = [];
+			} else {
+				$aState['Failures'] = \array_values(\array_filter((array) ($aState['Failures'] ?? []),
+					fn ($t) => (int) $t > $iNow - 900));
+				$aState['Failures'][] = $iNow;
+				if (5 <= \count($aState['Failures'])) {
+					$aState['LockedUntil'] = $iNow + 900;
+					$aState['Failures'] = [];
+				}
+			}
+			if ($rFile) {
+				\ftruncate($rFile, 0);
+				\rewind($rFile);
+				\fwrite($rFile, \json_encode($aState));
+			}
+			return $bPassed;
+		} finally {
+			if ($rFile) {
+				\flock($rFile, \LOCK_UN);
+				\fclose($rFile);
+			}
+		}
 	}
 
 	public function DoAdminLogout() : array
@@ -742,7 +808,8 @@ class ActionsAdmin extends Actions
 		$oConfig = $oActions->Config();
 		$aResult['Admin'] = [
 			'host' => '' !== $oConfig->Get('admin_panel', 'host', ''),
-			'path' => $oConfig->Get('admin_panel', 'key', '') ?: 'admin',
+			// No admin_panel.key: this answers anyone, before any login, and the
+			// key is what hides the admin panel. The client takes it from its URL.
 			'allowed' => (bool)$oConfig->Get('security', 'allow_admin_panel', true)
 		];
 

@@ -316,6 +316,11 @@ abstract class Repository
 
 	private static function deletePackageDir(string $sId) : bool
 	{
+		// The name rule the plugin loader applies: the id reaches this from a
+		// request, and "../.." deleted any directory the web server could write
+		if (!\preg_match('/^[a-z0-9\\-]+$/', $sId)) {
+			return false;
+		}
 		$sPath = APP_PLUGINS_PATH . $sId;
 		return (!\is_dir($sPath) || \MailSo\Base\Utils::RecRmDir($sPath))
 			&& (!\is_file("{$sPath}.phar") || \unlink("{$sPath}.phar"));

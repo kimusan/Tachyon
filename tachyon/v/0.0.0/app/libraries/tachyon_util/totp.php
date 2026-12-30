@@ -6,11 +6,20 @@ abstract class TOTP
 {
 	public static function Verify(string $sSecret, string $sCode) : bool
 	{
+		return null !== static::MatchingSlice($sSecret, $sCode);
+	}
+
+	/**
+	 * The 30-second time step the code belongs to (one step of drift each way),
+	 * or null. Refusing a replayed code needs to know which step matched.
+	 */
+	public static function MatchingSlice(string $sSecret, string $sCode, ?int $iNow = null) : ?int
+	{
 		$key = static::Base32Decode($sSecret);
 		$algo = 'SHA1'; // Google Authenticator doesn't support SHA256
 		$digits = 6; // Google Authenticator doesn't support 8
 		$modulo = \pow(10, $digits);
-		$timeSlice = \floor(\time() / 30);
+		$timeSlice = \intdiv($iNow ?? \time(), 30);
 		$discrepancy = 1;
 		for ($i = -$discrepancy; $i <= $discrepancy; ++$i) {
 			// Pack time into binary string
@@ -23,10 +32,10 @@ abstract class TOTP
 			$value = $value[1] & 0x7FFFFFFF;
 			$value = \str_pad($value % $modulo, $digits, '0', STR_PAD_LEFT);
 			if (\hash_equals($value, $sCode)) {
-				return true;
+				return $timeSlice + $i;
 			}
 		}
-		return false;
+		return null;
 	}
 
 	public static function CreateSecret() : string

@@ -154,7 +154,17 @@ trait UserAuth
 				throw new ClientException(Notifications::InvalidInputArgument);
 			}
 
-			$oDomain = $this->DomainProvider()->getByEmailAddress($aCredentials['email']);
+			try {
+				$oDomain = $this->DomainProvider()->getByEmailAddress($aCredentials['email']);
+			} catch (ClientException $oException) {
+				if (Notifications::AccountNotAllowed !== $oException->getCode()) {
+					throw $oException;
+				}
+				// Answered like a wrong password: its own code, sent before any
+				// password check, told anyone which addresses the whitelist holds
+				$this->logWrite($oException->getAdditionalMessage(), \LOG_NOTICE, 'LOGIN');
+				throw new ClientException(Notifications::AuthError);
+			}
 
 			// Keep only an SMTP user a plugin mapped. The one the domain's settings give is
 			// worked out again on every send, so a change to "Use short login" reaches an
@@ -317,7 +327,7 @@ trait UserAuth
 						// a minute; 'true' is a session from before this and starts counting now.
 						$iIdle = \is_numeric($sTokenValue) ? \time() - (int) $sTokenValue : 60;
 						if ($sTokenValue && 60 <= $iIdle) {
-							$iAutoLogout = Cookies::has(self::AUTH_SIGN_ME_TOKEN_KEY) ? 0
+							$iAutoLogout = (Cookies::has(self::AUTH_SIGN_ME_TOKEN_KEY) && $this->SignMeAllowed()) ? 0
 								: (int) $this->SettingsProvider()->Load($oMainAuthAccount)->GetConf('AutoLogout',
 									$this->Config()->Get('defaults', 'autologout', 30));
 							// Three minutes of grace: the stored time trails the last request by up
@@ -400,6 +410,17 @@ trait UserAuth
 	 * SignMe methods used for the "remember me" cookie
 	 */
 
+	/**
+	 * login.sign_me_auto = Unused means "cannot be used", but only hid the
+	 * checkbox: a login that posted signMe=1 still got the 30-day cookie, and
+	 * the cookie turned the idle AutoLogout off.
+	 */
+	public function SignMeAllowed(): bool
+	{
+		return \Tachyon\Enumerations\SignMeType::Unused->value
+			!== (string) $this->Config()->Get('login', 'sign_me_auto', '');
+	}
+
 	private static function GetSignMeToken(): ?array
 	{
 		$sSignMeToken = Cookies::get(self::AUTH_SIGN_ME_TOKEN_KEY);
@@ -439,6 +460,10 @@ trait UserAuth
 
 	public function GetAccountFromSignMeToken(): ?MainAccount
 	{
+		if (!$this->SignMeAllowed()) {
+			Cookies::has(self::AUTH_SIGN_ME_TOKEN_KEY) && $this->ClearSignMeData();
+			return null;
+		}
 		$aTokenData = static::GetSignMeToken();
 		if ($aTokenData) {
 			try
