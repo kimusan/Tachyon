@@ -1,7 +1,21 @@
 ## 4.9.1 - unreleased
 
+### Before you update
+- **With `login.sign_me_auto = Unused`,** users with a remember-me cookie are logged out once and the cookie is removed
+- **A login outside a domain's whitelist shows "Authentication failed".** Look in the log for the "not whitelisted" line
+
 ### Security
 - **Markup out of a message's `<style>` block.** With "allow styles" on, 4.9.0 wrote a `<style>` block back the way the browser reads it, with escapes resolved, so `"\3c/style\3e"` in a string came back as `</style>`. That ended the block when the message was shown, and the markup after it skipped the cleaning: images that load without asking, forms, and styles over the whole webmail. Scripts stay blocked by the Content Security Policy. 4.8.3 and earlier are not affected. Reported by @ZaphodB
+- **Sender addresses are parsed the way the mail servers read them.** A comma inside a quoted name or a comment split the mailbox, and a second `<...>` in a comment replaced the address, so a From could show `CEO <ceo@bank.com>` next to the DKIM and DMARC results for another domain. Address lists and mailboxes now follow RFC 5322, a mailbox with two addresses gets none, and encoded words are decoded in the name only. A 64 KB address header no longer takes 9 s per message list. (#286, by @Alphix)
+- **Lookalike sender domains stay in punycode.** `xn--pypal-4ve.com` was shown as `pаypal.com` with a Cyrillic а. A domain is shown in Unicode only if every label passes ICU's spoof checks, and without intl it stays punycode. (#286, by @Alphix)
+- **The avatar contact lookup matches the whole address,** so `ceo@example.co` no longer gets the photo of the contact `ceo@example.com`. (#286, by @Alphix)
+- **The admin TOTP code has an attempt limit.** With the admin password known, parallel requests could guess the code, and an accepted code worked for about 90 s. A code can't be used twice now, and five failures in fifteen minutes lock it for fifteen minutes. (#287, by @Alphix)
+- **`AdminPackageDelete` deletes plugin folders only.** It took `../..` in the package id and deleted the directory. (#287, by @Alphix)
+- **The admin panel key is no longer in the AppData** anyone can fetch before login. (#287, by @Alphix)
+- **The raw config editor no longer shows or writes the admin login, password hash and TOTP secret.** Change them under Security, which asks for the current password. (#287, by @Alphix)
+- **A login outside a domain's whitelist is answered like a wrong password,** so the error no longer tells which addresses the whitelist holds. The reason is in the log. (#287, by @Alphix)
+- **Logout needs the `X-SM-Token` header,** so an image in a message can't log the reader out. (#287, by @Alphix)
+- **`login.sign_me_auto = Unused` means no remember-me cookie.** A login posting `signMe=1` still got the 30-day cookie, which also turned AutoLogout off. Existing cookies are no longer honoured. (#287, by @Alphix)
 
 ### Fixed
 - Nextcloud: a user whose Tachyon CryptKey was still sealed with an earlier password, after a password change for one, could not get in. The Nextcloud plugin saved the contacts sync settings at every page load, which needs the key, so the login failed with "CryptKeyError", asking for the old password failed with "Token mismatch", and the page then failed with error 500. The settings are no longer saved while the key is locked. nextcloud 2.42.1. Reported by @lvarnava (#289)
