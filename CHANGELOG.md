@@ -1,4 +1,8 @@
-## 4.9.1 - unreleased
+## 4.9.1 - 2026-12-31
+
+Godt nytår! At midnight Danes jump off a chair into the new year, and 4.9.1 is something solid to land on. It's a security release. @ZaphodB found that 4.9.0 could let markup out of a message's `<style>` block when "allow styles" is on. @Alphix spent the days between Christmas and New Year reading our address parser and the admin login, and came back with ten more: a From header that showed one sender next to another domain's DKIM result, lookalike punycode domains, an admin TOTP code with no attempt limit, and a package delete that took `../..` for an answer. Update before the fireworks.
+
+Not all of it is security. Nextcloud users whose CryptKey was still sealed with an old password can log in again, and double-clicking a message while another one is ticked no longer drops you into a black fullscreen.
 
 ### Before you update
 - **With `login.sign_me_auto = Unused`,** users with a remember-me cookie are logged out once and the cookie is removed
