@@ -55,7 +55,10 @@ unset($sPrivateDataFolderInternalName);
 
 if (!defined('APP_DATA_FOLDER_PATH')) {
 	$sCustomDataPath = rtrim(trim(function_exists('__get_custom_data_full_path') ? __get_custom_data_full_path() : $sCustomDataPath), '\\/');
-	define('APP_DATA_FOLDER_PATH', strlen($sCustomDataPath) ? $sCustomDataPath.'/' : APP_INDEX_ROOT_PATH.'data/');
+	if (!strlen($sCustomDataPath)) {
+		require __DIR__ . '/datapath.php';
+	}
+	define('APP_DATA_FOLDER_PATH', strlen($sCustomDataPath) ? $sCustomDataPath.'/' : tachyon_data_folder(APP_INDEX_ROOT_PATH));
 }
 unset($sCustomDataPath);
 
@@ -65,8 +68,6 @@ if (!defined('APP_CONFIGURATION_NAME')) {
 }
 unset($sCustomConfiguration);
 
-//$sData = is_file(APP_DATA_FOLDER_PATH.'DATA.php') ? file_get_contents(APP_DATA_FOLDER_PATH.'DATA.php') : '';
-//define('APP_PRIVATE_DATA', APP_DATA_FOLDER_PATH.'_data_'.($sData ? md5($sData) : '').'/'.APP_PRIVATE_DATA_NAME.'/');
 define('APP_PRIVATE_DATA', APP_DATA_FOLDER_PATH.'_data_/'.APP_PRIVATE_DATA_NAME.'/');
 define('APP_PLUGINS_PATH', APP_PRIVATE_DATA.'plugins/');
 
@@ -130,7 +131,7 @@ if (!$sSalt) {
 }
 define('APP_SALT', md5($sSalt.APP_PRIVATE_DATA_NAME.$sSalt));
 
-unset($sSalt, $sData);
+unset($sSalt);
 
 if (!isset($_SERVER['HTTP_USER_AGENT'])) {
 	$_SERVER['HTTP_USER_AGENT'] = '';

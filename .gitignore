@@ -18,6 +18,7 @@
 /.docker/release/tachyon-*.zip
 /dist
 /data
+/data-*
 /MULTIPLY
 /include.php
 /issues
